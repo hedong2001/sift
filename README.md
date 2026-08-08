@@ -31,6 +31,12 @@ xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'p
 
 `PhotoCleanTests` 当前覆盖随机队列去重、未看优先和会话撤销；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、视频与系统删除确认。
 
+在仅安装 Command Line Tools 的环境中，可执行不依赖 XCTest 的核心规则验证器：
+
+```sh
+swift run PhotoCleanCoreVerifier
+```
+
 ## 隐私
 
 媒体仅通过 Apple PhotoKit 在设备本地读取和删除。工程未包含网络上传、账号、广告或分析 SDK。被删除媒体的最终保留期由系统“最近删除”相册控制。
@@ -38,4 +44,3 @@ xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'p
 ## 已知环境限制
 
 当前工作环境只有 Apple Command Line Tools，未安装完整 Xcode 或 iOS SDK；因此本次已完成工程格式、全量 Swift 语法和核心领域逻辑校验，但无法在此机器执行 iOS 构建、Simulator 测试或真机相册授权流程。
-
