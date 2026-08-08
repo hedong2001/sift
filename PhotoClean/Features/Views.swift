@@ -477,22 +477,34 @@ private struct ReviewView: View {
     @State private var detailsAsset: MediaAsset?
     @State private var videoProgress = 0.0
     @State private var videoDuration = 0.0
+    @State private var mediaScale: CGFloat = 1
+    @State private var mediaOffset = CGSize.zero
     @State private var videoSeekTarget: Double?
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let asset = model.currentAsset {
-                media(asset)
+                ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                    media(asset)
+                }
                     .offset(drag)
                     .contentShape(Rectangle())
-                    .highPriorityGesture(
+                    .gesture(
                         DragGesture(minimumDistance: 12)
-                            .onChanged { drag = $0.translation }
+                            .onChanged {
+                                guard mediaScale == 1 else { return }
+                                drag = $0.translation
+                            }
                             .onEnded { value in
+                                guard mediaScale == 1 else {
+                                    withAnimation(.snappy) { drag = .zero }
+                                    return
+                                }
                                 model.handleDrag(value.translation)
                                 withAnimation(.snappy) { drag = .zero }
-                            }
+                            },
+                        including: mediaScale > 1 ? .none : .all
                     )
 
                 VStack(spacing: 0) {
@@ -553,6 +565,8 @@ private struct ReviewView: View {
             videoProgress = 0
             videoDuration = 0
             videoSeekTarget = nil
+            mediaScale = 1
+            mediaOffset = .zero
         }
     }
 
@@ -615,6 +629,85 @@ private struct ReviewControl: View {
             .foregroundStyle(tint)
             .frame(width: 46, height: 46)
             .background(.ultraThinMaterial, in: Circle())
+    }
+}
+
+private struct ZoomableMedia<Content: View>: View {
+    @Binding var scale: CGFloat
+    @Binding var offset: CGSize
+    private let content: Content
+    @State private var scaleAtGestureStart: CGFloat = 1
+    @State private var offsetAtGestureStart = CGSize.zero
+
+    init(
+        scale: Binding<CGFloat>,
+        offset: Binding<CGSize>,
+        @ViewBuilder content: () -> Content
+    ) {
+        _scale = scale
+        _offset = offset
+        self.content = content()
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            content
+                .scaleEffect(scale)
+                .offset(offset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .simultaneousGesture(magnificationGesture)
+                .simultaneousGesture(panGesture(in: proxy.size), including: scale > 1 ? .all : .none)
+                .onTapGesture(count: 2) { reset() }
+        }
+    }
+
+    private var magnificationGesture: some Gesture {
+        MagnificationGesture()
+            .onChanged { value in
+                scale = min(max(scaleAtGestureStart * value, 1), 4)
+            }
+            .onEnded { _ in
+                if scale < 1.01 {
+                    reset()
+                } else {
+                    scaleAtGestureStart = scale
+                }
+            }
+    }
+
+    private func panGesture(in size: CGSize) -> some Gesture {
+        DragGesture()
+            .onChanged { value in
+                offset = limitedOffset(
+                    CGSize(
+                        width: offsetAtGestureStart.width + value.translation.width,
+                        height: offsetAtGestureStart.height + value.translation.height
+                    ),
+                    in: size
+                )
+            }
+            .onEnded { _ in
+                offsetAtGestureStart = offset
+            }
+    }
+
+    private func limitedOffset(_ candidate: CGSize, in size: CGSize) -> CGSize {
+        let horizontalLimit = max(0, size.width * (scale - 1) / 2)
+        let verticalLimit = max(0, size.height * (scale - 1) / 2)
+        return CGSize(
+            width: min(max(candidate.width, -horizontalLimit), horizontalLimit),
+            height: min(max(candidate.height, -verticalLimit), verticalLimit)
+        )
+    }
+
+    private func reset() {
+        withAnimation(.snappy) {
+            scale = 1
+            offset = .zero
+        }
+        scaleAtGestureStart = 1
+        offsetAtGestureStart = .zero
     }
 }
 
@@ -877,6 +970,8 @@ private struct FullPreview: View {
     @State private var detailsAsset: MediaAsset?
     @State private var videoProgress = 0.0
     @State private var videoDuration = 0.0
+    @State private var mediaScale: CGFloat = 1
+    @State private var mediaOffset = CGSize.zero
     var body: some View {
         NavigationStack {
             ZStack {
@@ -890,8 +985,17 @@ private struct FullPreview: View {
                         seekTarget: nil
                     )
                 }
-                else if asset.isLivePhoto, let livePhoto { LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true) }
-                else if let image { Image(uiImage: image).resizable().scaledToFit() }
+                else if asset.isLivePhoto, let livePhoto {
+                    ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                        LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true)
+                            .allowsHitTesting(false)
+                    }
+                }
+                else if let image {
+                    ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                        Image(uiImage: image).resizable().scaledToFit()
+                    }
+                }
                 else { ProgressView().tint(.white) }
             }
             .navigationTitle(asset.formattedDate)
@@ -910,6 +1014,10 @@ private struct FullPreview: View {
                 if asset.isVideo { playerItem = await model.playerItem(for: asset.id) }
                 else if asset.isLivePhoto { livePhoto = await model.livePhoto(for: asset.id) }
                 else { image = await model.fullImage(for: asset.id) }
+            }
+            .onChange(of: asset.id) { _, _ in
+                mediaScale = 1
+                mediaOffset = .zero
             }
             .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
         }
