@@ -477,35 +477,23 @@ private struct ReviewView: View {
     @State private var detailsAsset: MediaAsset?
     @State private var videoProgress = 0.0
     @State private var videoDuration = 0.0
-    @State private var mediaScale: CGFloat = 1
-    @State private var mediaOffset = CGSize.zero
     @State private var videoSeekTarget: Double?
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let asset = model.currentAsset {
-                ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                ZoomableMedia(
+                    onReviewDragChanged: { drag = $0 },
+                    onReviewDragEnded: { translation in
+                        model.handleDrag(translation)
+                        withAnimation(.snappy) { drag = .zero }
+                    }
+                ) {
                     media(asset)
                 }
-                    .offset(drag)
-                    .contentShape(Rectangle())
-                    .highPriorityGesture(
-                        DragGesture(minimumDistance: 12)
-                            .onChanged {
-                                guard mediaScale == 1 else { return }
-                                drag = $0.translation
-                            }
-                            .onEnded { value in
-                                guard mediaScale == 1 else {
-                                    withAnimation(.snappy) { drag = .zero }
-                                    return
-                                }
-                                model.handleDrag(value.translation)
-                                withAnimation(.snappy) { drag = .zero }
-                            },
-                        including: mediaScale > 1 ? .none : .all
-                    )
+                .id(asset.id)
+                .offset(drag)
 
                 VStack(spacing: 0) {
                     HStack {
@@ -565,8 +553,6 @@ private struct ReviewView: View {
             videoProgress = 0
             videoDuration = 0
             videoSeekTarget = nil
-            mediaScale = 1
-            mediaOffset = .zero
         }
     }
 
@@ -633,33 +619,37 @@ private struct ReviewControl: View {
 }
 
 private struct ZoomableMedia<Content: View>: View {
-    @Binding var scale: CGFloat
-    @Binding var offset: CGSize
     private let content: Content
+    private let onReviewDragChanged: ((CGSize) -> Void)?
+    private let onReviewDragEnded: ((CGSize) -> Void)?
+    @State private var scale: CGFloat = 1
+    @State private var offset = CGSize.zero
     @State private var scaleAtGestureStart: CGFloat = 1
     @State private var offsetAtGestureStart = CGSize.zero
 
     init(
-        scale: Binding<CGFloat>,
-        offset: Binding<CGSize>,
+        onReviewDragChanged: ((CGSize) -> Void)? = nil,
+        onReviewDragEnded: ((CGSize) -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
-        _scale = scale
-        _offset = offset
+        self.onReviewDragChanged = onReviewDragChanged
+        self.onReviewDragEnded = onReviewDragEnded
         self.content = content()
     }
 
     var body: some View {
         GeometryReader { proxy in
-            if scale > 1 {
+            ZStack {
                 transformedContent
-                    .simultaneousGesture(magnificationGesture)
-                    .highPriorityGesture(panGesture(in: proxy.size))
-                    .onTapGesture(count: 2) { reset() }
-            } else {
-                transformedContent
-                    .simultaneousGesture(magnificationGesture)
-                    .onTapGesture(count: 2) { reset() }
+
+                Rectangle()
+                    .fill(.clear)
+                    .contentShape(Rectangle())
+                    .gesture(interactionGesture(in: proxy.size))
+                    .simultaneousGesture(
+                        TapGesture(count: 2)
+                            .onEnded { reset() }
+                    )
             }
         }
     }
@@ -672,34 +662,53 @@ private struct ZoomableMedia<Content: View>: View {
             .contentShape(Rectangle())
     }
 
-    private var magnificationGesture: some Gesture {
-        MagnificationGesture()
+    private func interactionGesture(in size: CGSize) -> some Gesture {
+        DragGesture()
+            .simultaneously(with: MagnificationGesture())
             .onChanged { value in
-                scale = min(max(scaleAtGestureStart * value, 1), 4)
+                if let magnification = value.second {
+                    scale = min(max(scaleAtGestureStart * magnification, 1), 4)
+                    onReviewDragChanged?(.zero)
+                    if let drag = value.first, scale > 1 {
+                        updateOffset(using: drag.translation, in: size)
+                    }
+                } else if let drag = value.first {
+                    if scale > 1 {
+                        updateOffset(using: drag.translation, in: size)
+                    } else {
+                        onReviewDragChanged?(drag.translation)
+                    }
+                }
             }
-            .onEnded { _ in
-                if scale < 1.01 {
-                    reset()
-                } else {
-                    scaleAtGestureStart = scale
+            .onEnded { value in
+                if value.second != nil {
+                    finishMagnification()
+                    onReviewDragChanged?(.zero)
+                } else if scale > 1 {
+                    offsetAtGestureStart = offset
+                } else if let drag = value.first {
+                    onReviewDragEnded?(drag.translation)
                 }
             }
     }
 
-    private func panGesture(in size: CGSize) -> some Gesture {
-        DragGesture()
-            .onChanged { value in
-                offset = limitedOffset(
-                    CGSize(
-                        width: offsetAtGestureStart.width + value.translation.width,
-                        height: offsetAtGestureStart.height + value.translation.height
-                    ),
-                    in: size
-                )
-            }
-            .onEnded { _ in
-                offsetAtGestureStart = offset
-            }
+    private func updateOffset(using translation: CGSize, in size: CGSize) {
+        offset = limitedOffset(
+            CGSize(
+                width: offsetAtGestureStart.width + translation.width,
+                height: offsetAtGestureStart.height + translation.height
+            ),
+            in: size
+        )
+    }
+
+    private func finishMagnification() {
+        if scale < 1.01 {
+            reset()
+        } else {
+            scaleAtGestureStart = scale
+            offsetAtGestureStart = offset
+        }
     }
 
     private func limitedOffset(_ candidate: CGSize, in size: CGSize) -> CGSize {
@@ -980,29 +989,30 @@ private struct FullPreview: View {
     @State private var detailsAsset: MediaAsset?
     @State private var videoProgress = 0.0
     @State private var videoDuration = 0.0
-    @State private var mediaScale: CGFloat = 1
-    @State private var mediaOffset = CGSize.zero
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
                 if asset.isVideo, let playerItem {
-                    VideoPlayerContainer(
-                        item: playerItem,
-                        muted: model.session?.muted ?? true,
-                        playbackProgress: $videoProgress,
-                        duration: $videoDuration,
-                        seekTarget: nil
-                    )
+                    ZoomableMedia {
+                        VideoPlayerContainer(
+                            item: playerItem,
+                            muted: model.session?.muted ?? true,
+                            playbackProgress: $videoProgress,
+                            duration: $videoDuration,
+                            seekTarget: nil
+                        )
+                        .allowsHitTesting(false)
+                    }
                 }
                 else if asset.isLivePhoto, let livePhoto {
-                    ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                    ZoomableMedia {
                         LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true)
                             .allowsHitTesting(false)
                     }
                 }
                 else if let image {
-                    ZoomableMedia(scale: $mediaScale, offset: $mediaOffset) {
+                    ZoomableMedia {
                         Image(uiImage: image).resizable().scaledToFit()
                     }
                 }
@@ -1024,10 +1034,6 @@ private struct FullPreview: View {
                 if asset.isVideo { playerItem = await model.playerItem(for: asset.id) }
                 else if asset.isLivePhoto { livePhoto = await model.livePhoto(for: asset.id) }
                 else { image = await model.fullImage(for: asset.id) }
-            }
-            .onChange(of: asset.id) { _, _ in
-                mediaScale = 1
-                mediaOffset = .zero
             }
             .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
         }
