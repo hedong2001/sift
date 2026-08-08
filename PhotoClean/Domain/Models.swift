@@ -6,6 +6,23 @@ enum MediaKind: String, Codable, Hashable, Sendable {
     case livePhoto
 }
 
+struct CaptureMetadata: Equatable, Sendable {
+    let camera: String?
+    let lens: String?
+    let aperture: String?
+    let shutterSpeed: String?
+    let iso: String?
+    let focalLength: String?
+
+    var hasDetails: Bool {
+        [camera, lens, aperture, shutterSpeed, iso, focalLength].contains { $0 != nil }
+    }
+}
+
+struct AssetResourceMetadata: Equatable, Sendable {
+    let originalFilename: String?
+}
+
 struct MediaAsset: Identifiable, Codable, Hashable, Sendable {
     let id: String
     let kind: MediaKind
@@ -13,11 +30,103 @@ struct MediaAsset: Identifiable, Codable, Hashable, Sendable {
     let pixelWidth: Int
     let pixelHeight: Int
     let duration: TimeInterval
+    let modificationDate: Date?
+    let addedDate: Date?
+    let latitude: Double?
+    let longitude: Double?
+    let isFavorite: Bool
+    let isHidden: Bool
+    let hasAdjustments: Bool
+    let mediaSubtypes: [String]
+    let sourceTypeName: String?
+    let originalFilename: String?
+    let uniformTypeIdentifier: String?
+
+    init(
+        id: String,
+        kind: MediaKind,
+        creationDate: Date?,
+        pixelWidth: Int,
+        pixelHeight: Int,
+        duration: TimeInterval,
+        modificationDate: Date? = nil,
+        addedDate: Date? = nil,
+        latitude: Double? = nil,
+        longitude: Double? = nil,
+        isFavorite: Bool = false,
+        isHidden: Bool = false,
+        hasAdjustments: Bool = false,
+        mediaSubtypes: [String] = [],
+        sourceTypeName: String? = nil,
+        originalFilename: String? = nil,
+        uniformTypeIdentifier: String? = nil
+    ) {
+        self.id = id
+        self.kind = kind
+        self.creationDate = creationDate
+        self.pixelWidth = pixelWidth
+        self.pixelHeight = pixelHeight
+        self.duration = duration
+        self.modificationDate = modificationDate
+        self.addedDate = addedDate
+        self.latitude = latitude
+        self.longitude = longitude
+        self.isFavorite = isFavorite
+        self.isHidden = isHidden
+        self.hasAdjustments = hasAdjustments
+        self.mediaSubtypes = mediaSubtypes
+        self.sourceTypeName = sourceTypeName
+        self.originalFilename = originalFilename
+        self.uniformTypeIdentifier = uniformTypeIdentifier
+    }
 
     var isVideo: Bool { kind == .video }
+    var isLivePhoto: Bool { kind == .livePhoto }
     var formattedDate: String {
         guard let creationDate else { return "未知日期" }
         return creationDate.formatted(date: .abbreviated, time: .omitted)
+    }
+
+    var formattedDateTime: String {
+        guard let creationDate else { return "未知拍摄时间" }
+        return creationDate.formatted(date: .long, time: .shortened)
+    }
+
+    var formattedModificationDate: String {
+        guard let modificationDate else { return "未知修改时间" }
+        return modificationDate.formatted(date: .long, time: .shortened)
+    }
+
+    var formattedAddedDate: String {
+        guard let addedDate else { return "系统未提供" }
+        return addedDate.formatted(date: .long, time: .shortened)
+    }
+
+    var formattedLocation: String? {
+        guard let latitude, let longitude else { return nil }
+        return String(format: "%.5f, %.5f", latitude, longitude)
+    }
+
+    var statusText: String {
+        [
+            isFavorite ? "已收藏" : nil,
+            isHidden ? "已隐藏" : nil,
+            hasAdjustments ? "已编辑" : nil
+        ]
+        .compactMap { $0 }
+        .joined(separator: "、")
+    }
+
+    var mediaTypeName: String {
+        switch kind {
+        case .photo: "照片"
+        case .video: "视频"
+        case .livePhoto: "实况照片"
+        }
+    }
+
+    var formattedDimensions: String {
+        "\(pixelWidth) × \(pixelHeight) 像素"
     }
 
     var formattedDuration: String {

@@ -1,5 +1,7 @@
 import AVKit
 import Combine
+import MapKit
+import PhotosUI
 import SwiftUI
 
 private enum Brand {
@@ -472,6 +474,10 @@ private struct PhotoStackMark: View {
 private struct ReviewView: View {
     @EnvironmentObject private var model: AppViewModel
     @State private var drag = CGSize.zero
+    @State private var detailsAsset: MediaAsset?
+    @State private var videoProgress = 0.0
+    @State private var videoDuration = 0.0
+    @State private var videoSeekTarget: Double?
 
     var body: some View {
         ZStack {
@@ -514,28 +520,40 @@ private struct ReviewView: View {
                     dragIndicator
 
                     Spacer()
-                    HStack(spacing: 16) {
-                        Button { model.goBack() } label: { ReviewControl(symbol: "chevron.left") }
-                            .disabled(!model.canGoBack)
+                    if asset.isVideo, videoDuration > 0 {
+                        VideoProgressBar(
+                            progress: $videoProgress,
+                            duration: videoDuration,
+                            onSeek: { videoSeekTarget = $0 }
+                        )
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 14)
+                    }
+                    HStack(spacing: 14) {
                         if asset.isVideo {
                             Button { model.toggleMute() } label: {
                                 ReviewControl(symbol: model.session?.muted == true ? "speaker.slash" : "speaker.wave.2")
                             }
+                            .accessibilityLabel(model.session?.muted == true ? "打开声音" : "静音")
                         }
-                        Button { model.markForDeletion() } label: { ReviewControl(symbol: "trash", tint: .red) }
-                        Button { model.advance() } label: { ReviewControl(symbol: "chevron.right") }
+                        Button { detailsAsset = asset } label: {
+                            ReviewControl(symbol: "info.circle")
+                        }
+                        .accessibilityLabel("查看照片详情")
                     }
-                    .padding(.bottom, 10)
-                    Text("左滑下一项  ·  右滑上一项  ·  上滑待删除")
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(.bottom, 12)
+                    .padding(.bottom, 12)
                 }
             } else {
                 ProgressView().tint(.white)
             }
         }
         .animation(.snappy, value: model.session?.currentIndex)
+        .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
+        .onChange(of: model.currentAsset?.id) { _, _ in
+            videoProgress = 0
+            videoDuration = 0
+            videoSeekTarget = nil
+        }
     }
 
     @ViewBuilder private var dragIndicator: some View {
@@ -568,7 +586,20 @@ private struct ReviewView: View {
     }
 
     @ViewBuilder private func media(_ asset: MediaAsset) -> some View {
-        if asset.isVideo { VideoPlayerContainer(item: model.currentPlayerItem, muted: model.session?.muted ?? true).allowsHitTesting(false) }
+        if asset.isVideo {
+            VideoPlayerContainer(
+                item: model.currentPlayerItem,
+                muted: model.session?.muted ?? true,
+                playbackProgress: $videoProgress,
+                duration: $videoDuration,
+                seekTarget: videoSeekTarget
+            )
+            .allowsHitTesting(false)
+        }
+        else if asset.isLivePhoto, let livePhoto = model.currentLivePhoto {
+            LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true)
+                .allowsHitTesting(false)
+        }
         else if let image = model.currentImage { Image(uiImage: image).resizable().scaledToFit().padding(.vertical, 44).allowsHitTesting(false) }
         else { ProgressView().tint(.white) }
     }
@@ -588,18 +619,112 @@ private struct ReviewControl: View {
 }
 
 private struct VideoPlayerContainer: View {
-    let item: AVPlayerItem?; let muted: Bool
+    let item: AVPlayerItem?
+    let muted: Bool
+    @Binding var playbackProgress: Double
+    @Binding var duration: Double
+    let seekTarget: Double?
     @State private var player = AVPlayer()
+    @State private var timeObserver: Any?
+
     var body: some View {
-        VideoPlayer(player: player).onAppear { configure(item) }
+        VideoPlayer(player: player)
+            .onAppear {
+                configure(item)
+                installTimeObserver()
+            }
             .onChange(of: item) { _, newItem in configure(newItem) }
-            .onDisappear { player.pause() }
+            .onChange(of: muted) { _, isMuted in player.isMuted = isMuted }
+            .onChange(of: seekTarget) { _, target in seek(to: target) }
+            .onDisappear {
+                removeTimeObserver()
+                player.pause()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
                 guard note.object as? AVPlayerItem === player.currentItem else { return }
-                player.seek(to: .zero); player.play()
+                player.seek(to: .zero)
+                playbackProgress = 0
+                player.play()
             }
     }
-    private func configure(_ item: AVPlayerItem?) { player.replaceCurrentItem(with: item); player.isMuted = muted; if item != nil { player.play() } }
+
+    private func configure(_ item: AVPlayerItem?) {
+        player.replaceCurrentItem(with: item)
+        player.isMuted = muted
+        playbackProgress = 0
+        duration = 0
+        if item != nil { player.play() }
+    }
+
+    private func installTimeObserver() {
+        guard timeObserver == nil else { return }
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
+            queue: .main
+        ) { time in
+            let total = player.currentItem?.duration.seconds ?? 0
+            guard total.isFinite, total > 0 else { return }
+            duration = total
+            playbackProgress = min(1, max(0, time.seconds / total))
+        }
+    }
+
+    private func removeTimeObserver() {
+        guard let timeObserver else { return }
+        player.removeTimeObserver(timeObserver)
+        self.timeObserver = nil
+    }
+
+    private func seek(to target: Double?) {
+        guard let target, duration > 0 else { return }
+        let targetTime = CMTime(seconds: duration * min(1, max(0, target)), preferredTimescale: 600)
+        player.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+}
+
+private struct VideoProgressBar: View {
+    @Binding var progress: Double
+    let duration: Double
+    let onSeek: (Double) -> Void
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Slider(value: $progress, in: 0...1, onEditingChanged: { editing in
+                if !editing { onSeek(progress) }
+            })
+            .tint(.white)
+            HStack {
+                Text(formattedTime(duration * progress))
+                Spacer()
+                Text(formattedTime(duration))
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.78))
+        }
+    }
+
+    private func formattedTime(_ time: Double) -> String {
+        let seconds = max(0, Int(time.rounded(.down)))
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+private struct LivePhotoPlayerContainer: UIViewRepresentable {
+    let livePhoto: PHLivePhoto?
+    let muted: Bool
+
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let view = PHLivePhotoView()
+        view.backgroundColor = .black
+        return view
+    }
+
+    func updateUIView(_ view: PHLivePhotoView, context: Context) {
+        view.isMuted = muted
+        guard view.livePhoto !== livePhoto else { return }
+        view.livePhoto = livePhoto
+        if livePhoto != nil { view.startPlayback(with: .full) }
+    }
 }
 
 private struct DeletionReviewView: View {
@@ -747,11 +872,24 @@ private struct FullPreview: View {
     let asset: MediaAsset
     @State private var image: UIImage?
     @State private var playerItem: AVPlayerItem?
+    @State private var livePhoto: PHLivePhoto?
+    @State private var detailsAsset: MediaAsset?
+    @State private var videoProgress = 0.0
+    @State private var videoDuration = 0.0
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                if asset.isVideo, let playerItem { VideoPlayerContainer(item: playerItem, muted: model.session?.muted ?? true) }
+                if asset.isVideo, let playerItem {
+                    VideoPlayerContainer(
+                        item: playerItem,
+                        muted: model.session?.muted ?? true,
+                        playbackProgress: $videoProgress,
+                        duration: $videoDuration,
+                        seekTarget: nil
+                    )
+                }
+                else if asset.isLivePhoto, let livePhoto { LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true) }
                 else if let image { Image(uiImage: image).resizable().scaledToFit() }
                 else { ProgressView().tint(.white) }
             }
@@ -760,14 +898,197 @@ private struct FullPreview: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button { detailsAsset = asset } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("查看照片详情")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") { dismiss() }
                 }
             }
             .task(id: asset.id) {
                 if asset.isVideo { playerItem = await model.playerItem(for: asset.id) }
+                else if asset.isLivePhoto { livePhoto = await model.livePhoto(for: asset.id) }
                 else { image = await model.fullImage(for: asset.id) }
             }
+            .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
         }
+    }
+}
+
+private struct MediaDetailsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var model: AppViewModel
+    let asset: MediaAsset
+    @State private var captureMetadata: CaptureMetadata?
+    @State private var resourceMetadata: AssetResourceMetadata?
+
+    private var originalFilename: String? { resourceMetadata?.originalFilename ?? asset.originalFilename }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack(spacing: 16) {
+                        Image(systemName: asset.isVideo ? "video.fill" : asset.kind == .livePhoto ? "livephoto" : "photo.fill")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Brand.lake)
+                            .frame(width: 54, height: 54)
+                            .background(Brand.lake.opacity(0.12), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(asset.mediaTypeName)
+                                .font(.title3.weight(.semibold))
+                            Text(asset.formattedDimensions)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+
+                    DetailSection(title: "拍摄信息", rows: captureInfoRows)
+                    DetailSection(title: "文件信息", rows: fileInfoRows)
+
+                    if let coordinate {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("拍摄地点")
+                                .font(.headline)
+                            Map(initialPosition: .region(MKCoordinateRegion(
+                                center: coordinate,
+                                span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012)
+                            ))) {
+                                Marker("拍摄地点", coordinate: coordinate)
+                            }
+                            .frame(height: 180)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        }
+                    }
+
+                    if let captureMetadata, captureMetadata.hasDetails {
+                        DetailSection(title: "拍摄参数", rows: captureSettingsRows(captureMetadata))
+                    }
+
+                    Label("“预计占用”根据分辨率和视频时长计算，并非原始文件大小。", systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("照片详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .task(id: asset.id) {
+                resourceMetadata = model.resourceMetadata(for: asset.id)
+                captureMetadata = await model.captureMetadata(for: asset.id)
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var coordinate: CLLocationCoordinate2D? {
+        guard let latitude = asset.latitude, let longitude = asset.longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    private var captureInfoRows: [DetailItem] {
+        var rows = [DetailItem(label: "拍摄时间", value: asset.formattedDateTime, icon: "calendar")]
+        if asset.addedDate != nil {
+            rows.append(.init(label: "添加到图库", value: asset.formattedAddedDate, icon: "plus.circle"))
+        }
+        rows.append(.init(label: "最后修改", value: asset.formattedModificationDate, icon: "pencil.line"))
+        return rows
+    }
+
+    private var fileInfoRows: [DetailItem] {
+        var rows: [DetailItem] = []
+        if let originalFilename { rows.append(.init(label: "文件名", value: originalFilename, icon: "doc")) }
+        rows.append(.init(label: "分辨率", value: asset.formattedDimensions, icon: "viewfinder"))
+        if asset.isVideo { rows.append(.init(label: "时长", value: asset.formattedDuration, icon: "clock")) }
+        if !asset.mediaSubtypes.isEmpty {
+            rows.append(.init(label: "媒体特性", value: asset.mediaSubtypes.joined(separator: "、"), icon: "sparkles"))
+        }
+        if asset.isFavorite || asset.isHidden || asset.hasAdjustments {
+            rows.append(.init(label: "状态", value: asset.statusText, icon: "checkmark.seal"))
+        }
+        rows.append(.init(label: "预计占用", value: StorageText.format(asset.estimatedByteSize), icon: "internaldrive"))
+        return rows
+    }
+
+    private func captureSettingsRows(_ metadata: CaptureMetadata) -> [DetailItem] {
+        [
+            .init(label: "相机", value: metadata.camera, icon: "camera"),
+            .init(label: "镜头", value: metadata.lens, icon: "viewfinder"),
+            .init(label: "光圈", value: metadata.aperture, icon: "circle.lefthalf.filled"),
+            .init(label: "快门", value: metadata.shutterSpeed, icon: "timer"),
+            .init(label: "感光度", value: metadata.iso, icon: "sun.max"),
+            .init(label: "焦距", value: metadata.focalLength, icon: "arrow.left.and.right")
+        ]
+        .compactMap { $0 }
+    }
+}
+
+private struct DetailItem: Identifiable {
+    let label: String
+    let value: String
+    let icon: String
+
+    var id: String { label }
+
+    init(label: String, value: String, icon: String) {
+        self.label = label
+        self.value = value
+        self.icon = icon
+    }
+
+    init?(label: String, value: String?, icon: String) {
+        guard let value, !value.isEmpty else { return nil }
+        self.init(label: label, value: value, icon: icon)
+    }
+}
+
+private struct DetailSection: View {
+    let title: String
+    let rows: [DetailItem]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.headline)
+                .padding(.horizontal, 2)
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { Divider().padding(.leading, 42) }
+                    DetailRow(label: row.label, value: row.value, icon: row.icon)
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+}
+
+private struct DetailRow: View {
+    let label: String
+    let value: String
+    let icon: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(Brand.lake)
+                .frame(width: 18)
+            Text(label)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 12)
+            Text(value)
+                .multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 14)
     }
 }
 

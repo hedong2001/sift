@@ -1,4 +1,5 @@
 import AVFoundation
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -14,6 +15,7 @@ import UIKit
     @Published var session: ReviewSession?
     @Published var currentImage: UIImage?
     @Published var currentPlayerItem: AVPlayerItem?
+    @Published var currentLivePhoto: PHLivePhoto?
     @Published var isLoadingMedia = false
     @Published var errorMessage: String?
     @Published var completedDeletionCount = 0
@@ -126,7 +128,7 @@ import UIKit
         else if horizontal && translation.width > 80 { goBack() }
     }
 
-    func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil }
+    func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil; currentLivePhoto = nil }
     func resumeReview() { route = .review; loadCurrentMedia() }
     func toggleMute() {
         guard var updated = session else { return }
@@ -166,11 +168,14 @@ import UIKit
     func resetHistory() { history.resetHistory(); reviewedCount = 0 }
     func resetCleanupStats() { history.resetCleanupStats(); cleanupStats = CleanupStats() }
     func testHaptics() { impactFeedback(.heavy) }
-    func endSession() { history.clearSession(); session = nil; currentLoad?.cancel(); currentImage = nil; currentPlayerItem = nil; route = .home }
+    func endSession() { history.clearSession(); session = nil; currentLoad?.cancel(); currentImage = nil; currentPlayerItem = nil; currentLivePhoto = nil; route = .home }
 
     func image(for id: String) async -> UIImage? { await library.thumbnail(for: id) }
     func fullImage(for id: String) async -> UIImage? { await library.image(for: id, targetSize: CGSize(width: 1_600, height: 2_200)) }
     func playerItem(for id: String) async -> AVPlayerItem? { await library.playerItem(for: id) }
+    func livePhoto(for id: String) async -> PHLivePhoto? { await library.livePhoto(for: id, targetSize: CGSize(width: 1_500, height: 2_000)) }
+    func captureMetadata(for id: String) async -> CaptureMetadata? { await library.captureMetadata(for: id) }
+    func resourceMetadata(for id: String) -> AssetResourceMetadata? { library.resourceMetadata(for: id) }
 
     private func mutateSession(_ transform: (inout ReviewSession) -> Void) {
         guard var updated = session else { return }
@@ -184,6 +189,7 @@ import UIKit
         currentLoad?.cancel()
         currentImage = nil
         currentPlayerItem = nil
+        currentLivePhoto = nil
         guard let asset = currentAsset, let session else { return }
         let upcoming = session.assetIDs.dropFirst(session.currentIndex + 1).prefix(2)
         library.startCaching(ids: Array(upcoming), targetSize: CGSize(width: 1_200, height: 1_600))
@@ -194,6 +200,10 @@ import UIKit
                 let playerItem = await self.library.playerItem(for: asset.id)
                 guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
                 self.currentPlayerItem = playerItem
+            } else if asset.isLivePhoto {
+                let livePhoto = await self.library.livePhoto(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000))
+                guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
+                self.currentLivePhoto = livePhoto
             } else {
                 let image = await self.library.image(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000))
                 guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
@@ -211,6 +221,7 @@ import UIKit
         session = nil
         currentImage = nil
         currentPlayerItem = nil
+        currentLivePhoto = nil
         route = .completion
         successFeedback()
     }
