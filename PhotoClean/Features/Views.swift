@@ -50,10 +50,10 @@ private struct OnboardingView: View {
                 Spacer()
                 PhotoStackMark(size: 132)
                     .padding(.bottom, 34)
-                Text("给相册留一点呼吸")
+                Text("整理相册，从这里开始")
                     .font(.system(size: 34, weight: .bold, design: .serif))
                     .multilineTextAlignment(.center)
-                Text("随机重逢照片和视频，轻轻一滑完成取舍。删除前，你还会再确认一次。")
+                Text("快速浏览照片和视频，保留需要的内容，标记不需要的项目。删除前可再次确认。")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -61,14 +61,14 @@ private struct OnboardingView: View {
                     .padding(.top, 14)
                 Spacer()
                 Button { model.requestAccess() } label: {
-                    Text("开始整理")
+                    Text("开始浏览")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .tint(Brand.lake)
-                Text("照片与视频只在这台 iPhone 上处理")
+                Text("内容仅在这台 iPhone 上处理")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.top, 12)
@@ -97,7 +97,7 @@ private struct PermissionBlockedView: View {
                 .frame(width: 116, height: 116)
                 Text("需要相册访问权限")
                     .font(.title2.weight(.semibold))
-                Text("PhotoClean 只会查看你允许访问的内容；真正删除前，App 和系统都会再次请你确认。")
+                Text("Sift 仅查看你授权的照片和视频；删除前会再次由你确认。")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -129,7 +129,7 @@ private struct HomeView: View {
                         HomeHeader { showSettings = true }
                         LibraryHeroCard()
 
-                        SectionLabel(title: "媒体库", detail: "你允许访问的内容")
+                        SectionLabel(title: "照片库", detail: "已授权内容")
                         HStack(spacing: 12) {
                             MediaMetricCard(
                                 icon: "photo",
@@ -154,7 +154,7 @@ private struct HomeView: View {
                             LimitedAccessCard()
                         }
 
-                        Label("空间为本机估算值；内容永久移出“最近删除”后才会真正释放空间。", systemImage: "info.circle")
+                        Label("占用空间为估算值。项目移出“最近删除”后，系统才会释放空间。", systemImage: "info.circle")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 4)
@@ -168,21 +168,21 @@ private struct HomeView: View {
                 VStack(spacing: 8) {
                     if model.hasSavedSession {
                         Button { model.continueSession() } label: {
-                            Label("继续上次回顾", systemImage: "play.fill")
+                            Label("继续浏览", systemImage: "play.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(Brand.lake)
                         .controlSize(.large)
                         Button { model.startNewSession() } label: {
-                            Label("开始新一轮", systemImage: "shuffle")
+                            Label("开始新的浏览", systemImage: "shuffle")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                     } else {
                         Button { model.startNewSession() } label: {
-                            Label("随机回顾 \(model.sessionSize) 项", systemImage: "shuffle")
+                            Label("浏览 \(model.sessionSize) 项", systemImage: "shuffle")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
@@ -206,9 +206,9 @@ private struct HomeHeader: View {
     var body: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("PhotoClean")
+                Text("Sift")
                     .font(.largeTitle.bold())
-                Text("从记忆里，留下一点空间")
+                Text("快速浏览、筛选和清理")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -258,7 +258,7 @@ private struct LibraryHeroCard: View {
                 Spacer()
                 HStack(spacing: 8) {
                     Image(systemName: "photo.stack")
-                    Text("\(model.libraryMetrics.totalCount) 项可回顾媒体")
+                    Text("\(model.libraryMetrics.totalCount) 项媒体")
                 }
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white)
@@ -339,9 +339,9 @@ private struct CleanupAchievementCard: View {
             .frame(width: 58, height: 58)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("清理成果")
+                Text("清理记录")
                     .font(.headline)
-                Text("已整理 \(model.cleanupStats.deletedItemCount) 项 · \(model.cleanupStats.cleanupSessions) 轮")
+                Text("已删除 \(model.cleanupStats.deletedItemCount) 项 · \(model.cleanupStats.cleanupSessions) 次")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text("最近：\(model.lastCleanupText)")
@@ -370,9 +370,9 @@ private struct ReviewProgressCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("回顾进度")
+                    Text("浏览进度")
                         .font(.headline)
-                    Text("每轮随机遇见 \(model.sessionSize) 项")
+                    Text("每次随机选择 \(model.sessionSize) 项")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -385,7 +385,7 @@ private struct ReviewProgressCard: View {
             ProgressView(value: model.reviewFraction)
                 .tint(Brand.lake)
             HStack {
-                Text("已回顾 \(model.reviewedCount) 项")
+                Text("已浏览 \(model.reviewedCount) 项")
                 Spacer()
                 Text("共 \(model.libraryMetrics.totalCount) 项")
             }
@@ -411,7 +411,7 @@ private struct LimitedAccessCard: View {
                     Text("当前为有限访问")
                         .font(.headline)
                         .foregroundStyle(.primary)
-                    Text("管理 PhotoClean 可以回顾的照片")
+                    Text("管理 Sift 可访问的照片")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -498,7 +498,7 @@ private struct ReviewView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Button { model.endSession() } label: { ReviewControl(symbol: "xmark") }
-                            .accessibilityLabel("结束回顾")
+                            .accessibilityLabel("结束浏览")
                         Spacer()
                         VStack(spacing: 2) {
                             Text(asset.formattedDate)
@@ -852,7 +852,7 @@ private struct DeletionReviewView: View {
                     ContentUnavailableView(
                         "没有待删除项目",
                         systemImage: "trash",
-                        description: Text("继续回顾，向上滑动可将项目加入这里。")
+                        description: Text("继续浏览时，向上滑动可将项目加入待删除列表。")
                     )
                 } else {
                     ScrollView {
@@ -882,19 +882,19 @@ private struct DeletionReviewView: View {
                     }
                 }
             }
-            .navigationTitle("待删除")
+            .navigationTitle("待删除项")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("继续回顾") { model.resumeReview() }
+                    Button("继续浏览") { model.resumeReview() }
                 }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 7) {
-                    Text("删除后会移入系统“最近删除”")
+                    Text("删除后会移入系统的“最近删除”相簿")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Button(model.deletionAssets.isEmpty ? "完成本轮" : "删除 \(model.deletionAssets.count) 项") {
+                    Button(model.deletionAssets.isEmpty ? "结束本次浏览" : "删除 \(model.deletionAssets.count) 项") {
                         model.commitDeletion()
                     }
                     .buttonStyle(.borderedProminent)
@@ -926,7 +926,7 @@ private struct DeletionSummaryCard: View {
                 .frame(width: 150, height: 150)
                 .offset(x: 45, y: -55)
             VStack(alignment: .leading, spacing: 16) {
-                Text("这轮的取舍")
+                Text("本次待删除项")
                     .font(.headline)
                     .foregroundStyle(.white.opacity(0.76))
                 HStack(alignment: .lastTextBaseline) {
@@ -938,7 +938,7 @@ private struct DeletionSummaryCard: View {
                     VStack(alignment: .trailing, spacing: 3) {
                         Text(model.pendingDeletionStorage)
                             .font(.headline)
-                        Text("预计空间")
+                        Text("预计可释放")
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.62))
                     }
@@ -1239,7 +1239,7 @@ private struct CompletionView: View {
                 }
                 .frame(width: 104, height: 104)
                 .shadow(color: Brand.ink.opacity(0.10), radius: 24, y: 12)
-                Text("这一轮，整理好了")
+                Text("本次整理完成")
                     .font(.system(size: 31, weight: .bold, design: .serif))
                 Text("已提交删除 \(model.completedDeletionCount) 项")
                     .font(.headline)
@@ -1248,7 +1248,7 @@ private struct CompletionView: View {
                     Text(StorageText.format(model.completedDeletionBytes))
                         .font(.system(size: 34, weight: .semibold))
                         .foregroundStyle(Brand.lake)
-                    Text("本轮预计可释放空间")
+                    Text("预计可释放空间")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.top, -10)
@@ -1285,7 +1285,7 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("回顾") {
+                Section("浏览") {
                     Picker("每轮数量", selection: $model.sessionSize) { ForEach([5, 10, 30], id: \.self) { Text("\($0) 项").tag($0) } }
                     Toggle("视频默认静音", isOn: $model.defaultMuted)
                     Toggle("触感反馈", isOn: $model.hapticsEnabled)
@@ -1306,7 +1306,7 @@ private struct SettingsView: View {
                 }
             }
             .confirmationDialog("重置浏览历史？", isPresented: $confirmReset, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetHistory() } } message: { Text("这不会删除系统相册中的任何照片或视频。") }
-            .confirmationDialog("重置清理统计？", isPresented: $confirmResetStats, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetCleanupStats() } } message: { Text("只清空 PhotoClean 的累计数字，不会改动系统相册。") }
+            .confirmationDialog("重置清理统计？", isPresented: $confirmResetStats, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetCleanupStats() } } message: { Text("只清空 Sift 的累计数字，不会改动系统相册。") }
         }
     }
 }
