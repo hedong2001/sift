@@ -651,15 +651,25 @@ private struct ZoomableMedia<Content: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            content
-                .scaleEffect(scale)
-                .offset(offset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .simultaneousGesture(magnificationGesture)
-                .simultaneousGesture(panGesture(in: proxy.size), including: scale > 1 ? .all : .none)
-                .onTapGesture(count: 2) { reset() }
+            if scale > 1 {
+                transformedContent
+                    .simultaneousGesture(magnificationGesture)
+                    .highPriorityGesture(panGesture(in: proxy.size))
+                    .onTapGesture(count: 2) { reset() }
+            } else {
+                transformedContent
+                    .simultaneousGesture(magnificationGesture)
+                    .onTapGesture(count: 2) { reset() }
+            }
         }
+    }
+
+    private var transformedContent: some View {
+        content
+            .scaleEffect(scale)
+            .offset(offset)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
     }
 
     private var magnificationGesture: some Gesture {
