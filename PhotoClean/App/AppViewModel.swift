@@ -57,6 +57,7 @@ import UIKit
     func refreshLibrary() {
         guard authorization.canRead else { return }
         assets = library.fetchAssets()
+        reconcileActiveSession()
     }
 
     func startNewSession() {
@@ -114,7 +115,6 @@ import UIKit
         Task {
             do {
                 let result = try await library.delete(ids: session.pendingDeletionIDs)
-                completedDeletionCount = result.deletedIDs.count
                 complete(deleted: result.deletedIDs.count)
             } catch {
                 errorMessage = error.localizedDescription
@@ -157,12 +157,33 @@ import UIKit
     }
 
     private func complete(deleted: Int) {
+        completedDeletionCount = deleted
         if let session { history.recordViewed(session.assetIDs) }
         history.clearSession()
         session = nil
         currentImage = nil
         currentPlayerItem = nil
         route = .completion
+    }
+
+    private func reconcileActiveSession() {
+        guard var active = session else { return }
+        let accessible = Set(assets.map(\.id))
+        let oldIDs = active.assetIDs
+        let validBeforeCurrent = oldIDs.prefix(active.currentIndex).filter { accessible.contains($0) }.count
+        let currentID = active.currentAssetID
+
+        active.assetIDs.removeAll { !accessible.contains($0) }
+        active.pendingDeletionIDs.formIntersection(accessible)
+        active.history.removeAll()
+        if let currentID, let restoredIndex = active.assetIDs.firstIndex(of: currentID) {
+            active.currentIndex = restoredIndex
+        } else {
+            active.currentIndex = min(validBeforeCurrent, active.assetIDs.count)
+        }
+        session = active
+        history.save(active)
+        if active.assetIDs.isEmpty { finish() }
     }
 
     private func feedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
