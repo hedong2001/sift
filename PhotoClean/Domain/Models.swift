@@ -131,6 +131,11 @@ enum SessionReducer {
         session.currentIndex += 1
     }
 
+    static func back(_ session: inout ReviewSession) {
+        guard session.currentIndex > 0 else { return }
+        session.currentIndex -= 1
+    }
+
     static func markForDeletion(_ session: inout ReviewSession) {
         guard let id = session.currentAssetID else { return }
         snapshot(&session)

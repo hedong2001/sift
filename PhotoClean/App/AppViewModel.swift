@@ -25,6 +25,11 @@ import UIKit
     let library = PhotoLibraryService()
     private let history = SessionStore()
     private let engine = RandomSessionEngine()
+    private let lightImpactGenerator = UIImpactFeedbackGenerator(style: .light)
+    private let mediumImpactGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private let heavyImpactGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private let selectionGenerator = UISelectionFeedbackGenerator()
+    private let notificationGenerator = UINotificationFeedbackGenerator()
     private var currentLoad: Task<Void, Never>?
 
     init() {
@@ -40,6 +45,7 @@ import UIKit
     var deletionAssets: [MediaAsset] { assets.filter { session?.pendingDeletionIDs.contains($0.id) == true } }
     var totalCount: Int { session?.assetIDs.count ?? 0 }
     var progress: Int { min((session?.currentIndex ?? 0) + 1, totalCount) }
+    var canGoBack: Bool { (session?.currentIndex ?? 0) > 0 }
     var hasSavedSession: Bool { history.loadSession() != nil }
     var estimatedLibraryStorage: String { StorageText.format(libraryMetrics.estimatedTotalBytes) }
     var estimatedPhotoStorage: String { StorageText.format(libraryMetrics.estimatedPhotoBytes) }
@@ -104,6 +110,11 @@ import UIKit
     }
 
     func advance() { mutateSession { SessionReducer.advance(&$0) }; selectionFeedback() }
+    func goBack() {
+        guard canGoBack else { return }
+        mutateSession { SessionReducer.back(&$0) }
+        impactFeedback(.medium)
+    }
     func markForDeletion() { mutateSession { SessionReducer.markForDeletion(&$0) }; warningFeedback() }
     func undo() { mutateSession { SessionReducer.undo(&$0) }; impactFeedback(.medium) }
 
@@ -111,7 +122,7 @@ import UIKit
         let horizontal = abs(translation.width) > abs(translation.height)
         if !horizontal && translation.height < -90 && abs(translation.height) > abs(translation.width) * 1.15 { markForDeletion() }
         else if horizontal && translation.width < -80 { advance() }
-        else if horizontal && translation.width > 80 { undo() }
+        else if horizontal && translation.width > 80 { goBack() }
     }
 
     func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil }
@@ -225,29 +236,36 @@ import UIKit
 
     private func impactFeedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard hapticsEnabled else { return }
-        let generator = UIImpactFeedbackGenerator(style: style)
+        let generator: UIImpactFeedbackGenerator
+        switch style {
+        case .light: generator = lightImpactGenerator
+        case .medium: generator = mediumImpactGenerator
+        case .heavy: generator = heavyImpactGenerator
+        default: generator = mediumImpactGenerator
+        }
         generator.prepare()
-        generator.impactOccurred(intensity: 1)
+        generator.impactOccurred()
+        generator.prepare()
     }
 
     private func selectionFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UISelectionFeedbackGenerator()
-        generator.prepare()
-        generator.selectionChanged()
+        selectionGenerator.prepare()
+        selectionGenerator.selectionChanged()
+        selectionGenerator.prepare()
     }
 
     private func warningFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UINotificationFeedbackGenerator()
-        generator.prepare()
-        generator.notificationOccurred(.warning)
+        notificationGenerator.prepare()
+        notificationGenerator.notificationOccurred(.warning)
+        notificationGenerator.prepare()
     }
 
     private func successFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UINotificationFeedbackGenerator()
-        generator.prepare()
-        generator.notificationOccurred(.success)
+        notificationGenerator.prepare()
+        notificationGenerator.notificationOccurred(.success)
+        notificationGenerator.prepare()
     }
 }
