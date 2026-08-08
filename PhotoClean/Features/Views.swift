@@ -193,7 +193,7 @@ private struct AssetThumbnail: View {
         ZStack(alignment: .bottomLeading) {
             Rectangle().fill(.gray.opacity(0.25))
             if let image { Image(uiImage: image).resizable().scaledToFill() }
-            if asset.isVideo { Label(asset.duration.formatted(.time(pattern: .minuteSecond)), systemImage: "play.fill").font(.caption2).padding(4).foregroundStyle(.white).background(.black.opacity(0.6), in: Capsule()).padding(5) }
+            if asset.isVideo { Label(asset.formattedDuration, systemImage: "play.fill").font(.caption2).padding(4).foregroundStyle(.white).background(.black.opacity(0.6), in: Capsule()).padding(5) }
         }.aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 10)).task(id: asset.id) { image = await model.image(for: asset.id) }
     }
 }

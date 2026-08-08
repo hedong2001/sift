@@ -1,5 +1,6 @@
 import AVFoundation
 import Photos
+import PhotosUI
 import UIKit
 
 @MainActor final class PhotoLibraryService: NSObject {
@@ -14,18 +15,19 @@ import UIKit
     deinit { PHPhotoLibrary.shared().unregisterChangeObserver(self) }
 
     func authorizationStatus() -> LibraryAuthorization {
-        switch PHPhotoLibrary.authorizationStatus(for: .readWrite) {
-        case .notDetermined: .notDetermined
-        case .authorized: .authorized
-        case .limited: .limited
-        case .denied: .denied
-        case .restricted: .restricted
-        @unknown default: .denied
-        }
+        mapAuthorization(PHPhotoLibrary.authorizationStatus(for: .readWrite))
     }
 
     func requestAuthorization() async -> LibraryAuthorization {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
+        let status: PHAuthorizationStatus = await withCheckedContinuation { continuation in
+            PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+                continuation.resume(returning: status)
+            }
+        }
+        return mapAuthorization(status)
+    }
+
+    private func mapAuthorization(_ status: PHAuthorizationStatus) -> LibraryAuthorization {
         switch status {
         case .notDetermined: .notDetermined
         case .authorized: .authorized

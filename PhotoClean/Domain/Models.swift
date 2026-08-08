@@ -19,6 +19,11 @@ struct MediaAsset: Identifiable, Codable, Hashable, Sendable {
         guard let creationDate else { return "未知日期" }
         return creationDate.formatted(date: .abbreviated, time: .omitted)
     }
+
+    var formattedDuration: String {
+        let totalSeconds = max(0, Int(duration.rounded(.down)))
+        return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
+    }
 }
 
 enum LibraryAuthorization: Equatable, Sendable {
