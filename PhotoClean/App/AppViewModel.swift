@@ -150,9 +150,16 @@ import UIKit
         isLoadingMedia = true
         currentLoad = Task { [weak self] in
             guard let self else { return }
-            if asset.isVideo { self.currentPlayerItem = await self.library.playerItem(for: asset.id) }
-            else { self.currentImage = await self.library.image(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000)) }
-            if !Task.isCancelled { self.isLoadingMedia = false }
+            if asset.isVideo {
+                let playerItem = await self.library.playerItem(for: asset.id)
+                guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
+                self.currentPlayerItem = playerItem
+            } else {
+                let image = await self.library.image(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000))
+                guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
+                self.currentImage = image
+            }
+            self.isLoadingMedia = false
         }
     }
 

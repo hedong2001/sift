@@ -58,7 +58,7 @@ import UIKit
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .fast
         options.isNetworkAccessAllowed = true
-        return await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { (continuation: CheckedContinuation<UIImage?, Never>) in
             imageManager.requestImage(for: asset, targetSize: targetSize, contentMode: .aspectFit, options: options) { image, _ in
                 continuation.resume(returning: image)
             }
@@ -70,7 +70,7 @@ import UIKit
         let options = PHVideoRequestOptions()
         options.deliveryMode = .automatic
         options.isNetworkAccessAllowed = true
-        return await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { (continuation: CheckedContinuation<AVPlayerItem?, Never>) in
             imageManager.requestPlayerItem(forVideo: asset, options: options) { item, _ in
                 continuation.resume(returning: item)
             }
@@ -94,7 +94,7 @@ import UIKit
         guard !valid.isEmpty else { return .init(deletedIDs: [], missingIDs: missing) }
         let assets = valid.compactMap(asset(for:))
         do {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 PHPhotoLibrary.shared().performChanges({
                     PHAssetChangeRequest.deleteAssets(assets as NSArray)
                 }, completionHandler: { success, error in
