@@ -297,7 +297,7 @@ enum PhotoCleanError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .emptyLibrary: "没有可回顾的照片或视频。"
+        case .emptyLibrary: "没有可浏览的照片或视频。"
         case .mediaUnavailable: "该媒体当前无法加载，可跳过后继续。"
         case .deletionCancelled: "已取消删除，待删除项目仍然保留。"
         case .deletionFailed(let message): "删除没有完成：\(message)"
