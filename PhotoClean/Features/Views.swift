@@ -716,6 +716,7 @@ private struct LivePhotoPlayerContainer: UIViewRepresentable {
     func makeUIView(context: Context) -> PHLivePhotoView {
         let view = PHLivePhotoView()
         view.backgroundColor = .black
+        view.contentMode = .scaleAspectFit
         return view
     }
 
