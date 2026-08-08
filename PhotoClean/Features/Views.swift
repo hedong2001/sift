@@ -490,7 +490,7 @@ private struct ReviewView: View {
                 }
                     .offset(drag)
                     .contentShape(Rectangle())
-                    .gesture(
+                    .highPriorityGesture(
                         DragGesture(minimumDistance: 12)
                             .onChanged {
                                 guard mediaScale == 1 else { return }
