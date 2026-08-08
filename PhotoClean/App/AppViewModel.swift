@@ -84,7 +84,7 @@ import UIKit
     }
 
     func advance() { mutateSession { SessionReducer.advance(&$0) } }
-    func markForDeletion() { mutateSession { SessionReducer.markForDeletion(&$0) }; feedback(.warning) }
+    func markForDeletion() { mutateSession { SessionReducer.markForDeletion(&$0) }; warningFeedback() }
     func undo() { mutateSession { SessionReducer.undo(&$0) }; feedback(.light) }
 
     func handleDrag(_ translation: CGSize) {
@@ -196,5 +196,10 @@ import UIKit
     private func feedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard hapticsEnabled else { return }
         UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+
+    private func warningFeedback() {
+        guard hapticsEnabled else { return }
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 }
