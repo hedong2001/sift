@@ -1,4 +1,5 @@
 import AVFoundation
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -14,20 +15,27 @@ import UIKit
     @Published var session: ReviewSession?
     @Published var currentImage: UIImage?
     @Published var currentPlayerItem: AVPlayerItem?
+    @Published var currentLivePhoto: PHLivePhoto?
     @Published var isLoadingMedia = false
     @Published var errorMessage: String?
     @Published var completedDeletionCount = 0
     @Published var completedDeletionBytes: Int64 = 0
-    @AppStorage("sessionSize") var sessionSize = 30
+    @AppStorage("sessionSize") var sessionSize = 10
     @AppStorage("defaultMuted") var defaultMuted = true
     @AppStorage("hapticsEnabled") var hapticsEnabled = true
 
     let library = PhotoLibraryService()
     private let history = SessionStore()
     private let engine = RandomSessionEngine()
+    private let lightImpactGenerator = UIImpactFeedbackGenerator(style: .light)
+    private let mediumImpactGenerator = UIImpactFeedbackGenerator(style: .medium)
+    private let heavyImpactGenerator = UIImpactFeedbackGenerator(style: .heavy)
+    private let selectionGenerator = UISelectionFeedbackGenerator()
+    private let notificationGenerator = UINotificationFeedbackGenerator()
     private var currentLoad: Task<Void, Never>?
 
     init() {
+        if ![5, 10, 30].contains(sessionSize) { sessionSize = 10 }
         cleanupStats = history.cleanupStats()
         library.onLibraryChanged = { [weak self] in self?.refreshLibrary() }
         refreshAuthorization()
@@ -40,10 +48,12 @@ import UIKit
     var deletionAssets: [MediaAsset] { assets.filter { session?.pendingDeletionIDs.contains($0.id) == true } }
     var totalCount: Int { session?.assetIDs.count ?? 0 }
     var progress: Int { min((session?.currentIndex ?? 0) + 1, totalCount) }
+    var canGoBack: Bool { (session?.currentIndex ?? 0) > 0 }
     var hasSavedSession: Bool { history.loadSession() != nil }
     var estimatedLibraryStorage: String { StorageText.format(libraryMetrics.estimatedTotalBytes) }
     var estimatedPhotoStorage: String { StorageText.format(libraryMetrics.estimatedPhotoBytes) }
     var estimatedVideoStorage: String { StorageText.format(libraryMetrics.estimatedVideoBytes) }
+    var pendingDeletionStorage: String { StorageText.format(deletionAssets.reduce(0) { $0 + $1.estimatedByteSize }) }
     var reclaimedStorage: String { StorageText.format(cleanupStats.estimatedBytesReclaimed) }
     var reviewFraction: Double {
         guard libraryMetrics.totalCount > 0 else { return 0 }
@@ -104,6 +114,11 @@ import UIKit
     }
 
     func advance() { mutateSession { SessionReducer.advance(&$0) }; selectionFeedback() }
+    func goBack() {
+        guard canGoBack else { return }
+        mutateSession { SessionReducer.back(&$0) }
+        impactFeedback(.medium)
+    }
     func markForDeletion() { mutateSession { SessionReducer.markForDeletion(&$0) }; warningFeedback() }
     func undo() { mutateSession { SessionReducer.undo(&$0) }; impactFeedback(.medium) }
 
@@ -111,10 +126,10 @@ import UIKit
         let horizontal = abs(translation.width) > abs(translation.height)
         if !horizontal && translation.height < -90 && abs(translation.height) > abs(translation.width) * 1.15 { markForDeletion() }
         else if horizontal && translation.width < -80 { advance() }
-        else if horizontal && translation.width > 80 { undo() }
+        else if horizontal && translation.width > 80 { goBack() }
     }
 
-    func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil }
+    func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil; currentLivePhoto = nil }
     func resumeReview() { route = .review; loadCurrentMedia() }
     func toggleMute() {
         guard var updated = session else { return }
@@ -154,11 +169,14 @@ import UIKit
     func resetHistory() { history.resetHistory(); reviewedCount = 0 }
     func resetCleanupStats() { history.resetCleanupStats(); cleanupStats = CleanupStats() }
     func testHaptics() { impactFeedback(.heavy) }
-    func endSession() { history.clearSession(); session = nil; currentLoad?.cancel(); currentImage = nil; currentPlayerItem = nil; route = .home }
+    func endSession() { history.clearSession(); session = nil; currentLoad?.cancel(); currentImage = nil; currentPlayerItem = nil; currentLivePhoto = nil; route = .home }
 
     func image(for id: String) async -> UIImage? { await library.thumbnail(for: id) }
     func fullImage(for id: String) async -> UIImage? { await library.image(for: id, targetSize: CGSize(width: 1_600, height: 2_200)) }
     func playerItem(for id: String) async -> AVPlayerItem? { await library.playerItem(for: id) }
+    func livePhoto(for id: String) async -> PHLivePhoto? { await library.livePhoto(for: id, targetSize: CGSize(width: 1_500, height: 2_000)) }
+    func captureMetadata(for id: String) async -> CaptureMetadata? { await library.captureMetadata(for: id) }
+    func resourceMetadata(for id: String) -> AssetResourceMetadata? { library.resourceMetadata(for: id) }
 
     private func mutateSession(_ transform: (inout ReviewSession) -> Void) {
         guard var updated = session else { return }
@@ -172,6 +190,7 @@ import UIKit
         currentLoad?.cancel()
         currentImage = nil
         currentPlayerItem = nil
+        currentLivePhoto = nil
         guard let asset = currentAsset, let session else { return }
         let upcoming = session.assetIDs.dropFirst(session.currentIndex + 1).prefix(2)
         library.startCaching(ids: Array(upcoming), targetSize: CGSize(width: 1_200, height: 1_600))
@@ -182,6 +201,10 @@ import UIKit
                 let playerItem = await self.library.playerItem(for: asset.id)
                 guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
                 self.currentPlayerItem = playerItem
+            } else if asset.isLivePhoto {
+                let livePhoto = await self.library.livePhoto(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000))
+                guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
+                self.currentLivePhoto = livePhoto
             } else {
                 let image = await self.library.image(for: asset.id, targetSize: CGSize(width: 1_500, height: 2_000))
                 guard !Task.isCancelled, self.currentAsset?.id == asset.id else { return }
@@ -199,6 +222,7 @@ import UIKit
         session = nil
         currentImage = nil
         currentPlayerItem = nil
+        currentLivePhoto = nil
         route = .completion
         successFeedback()
     }
@@ -225,29 +249,36 @@ import UIKit
 
     private func impactFeedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard hapticsEnabled else { return }
-        let generator = UIImpactFeedbackGenerator(style: style)
+        let generator: UIImpactFeedbackGenerator
+        switch style {
+        case .light: generator = lightImpactGenerator
+        case .medium: generator = mediumImpactGenerator
+        case .heavy: generator = heavyImpactGenerator
+        default: generator = mediumImpactGenerator
+        }
         generator.prepare()
-        generator.impactOccurred(intensity: 1)
+        generator.impactOccurred()
+        generator.prepare()
     }
 
     private func selectionFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UISelectionFeedbackGenerator()
-        generator.prepare()
-        generator.selectionChanged()
+        selectionGenerator.prepare()
+        selectionGenerator.selectionChanged()
+        selectionGenerator.prepare()
     }
 
     private func warningFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UINotificationFeedbackGenerator()
-        generator.prepare()
-        generator.notificationOccurred(.warning)
+        notificationGenerator.prepare()
+        notificationGenerator.notificationOccurred(.warning)
+        notificationGenerator.prepare()
     }
 
     private func successFeedback() {
         guard hapticsEnabled else { return }
-        let generator = UINotificationFeedbackGenerator()
-        generator.prepare()
-        generator.notificationOccurred(.success)
+        notificationGenerator.prepare()
+        notificationGenerator.notificationOccurred(.success)
+        notificationGenerator.prepare()
     }
 }

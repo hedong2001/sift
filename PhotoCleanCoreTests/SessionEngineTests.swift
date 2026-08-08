@@ -38,6 +38,21 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertTrue(session.isFinished)
     }
 
+    func testBackReturnsToPreviousItemWithoutChangingDeletionChoice() {
+        var session = ReviewSession(assetIDs: ["a", "b", "c"])
+        SessionReducer.markForDeletion(&session)
+        SessionReducer.advance(&session)
+
+        SessionReducer.back(&session)
+
+        XCTAssertEqual(session.currentIndex, 1)
+        XCTAssertEqual(session.pendingDeletionIDs, ["a"])
+        SessionReducer.back(&session)
+        XCTAssertEqual(session.currentIndex, 0)
+        SessionReducer.back(&session)
+        XCTAssertEqual(session.currentIndex, 0)
+    }
+
     func testLibraryMetricsSeparatePhotosAndVideos() {
         let photo = MediaAsset(id: "photo", kind: .photo, creationDate: nil, pixelWidth: 4_000, pixelHeight: 3_000, duration: 0)
         let video = MediaAsset(id: "video", kind: .video, creationDate: nil, pixelWidth: 1_920, pixelHeight: 1_080, duration: 60)
@@ -47,6 +62,22 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(metrics.videoCount, 1)
         XCTAssertEqual(metrics.totalCount, 2)
         XCTAssertEqual(metrics.estimatedTotalBytes, photo.estimatedByteSize + video.estimatedByteSize)
+    }
+
+    func testMediaAssetFormatsDetails() {
+        let asset = MediaAsset(
+            id: "video",
+            kind: .video,
+            creationDate: Date(timeIntervalSince1970: 0),
+            pixelWidth: 1_920,
+            pixelHeight: 1_080,
+            duration: 65
+        )
+
+        XCTAssertEqual(asset.mediaTypeName, "视频")
+        XCTAssertEqual(asset.formattedDimensions, "1920 × 1080 像素")
+        XCTAssertEqual(asset.formattedDuration, "1:05")
+        XCTAssertNotEqual(asset.formattedDateTime, "未知拍摄时间")
     }
 
     func testCleanupStatsRecordOnlySuccessfulNonemptyCleanup() {

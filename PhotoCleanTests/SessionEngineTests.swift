@@ -37,6 +37,21 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(session.currentIndex, 1)
     }
 
+    func testBackReturnsToPreviousItemWithoutChangingDeletionChoice() {
+        var session = ReviewSession(assetIDs: ["a", "b", "c"])
+        SessionReducer.markForDeletion(&session)
+        SessionReducer.advance(&session)
+
+        SessionReducer.back(&session)
+
+        XCTAssertEqual(session.currentIndex, 1)
+        XCTAssertEqual(session.pendingDeletionIDs, ["a"])
+        SessionReducer.back(&session)
+        XCTAssertEqual(session.currentIndex, 0)
+        SessionReducer.back(&session)
+        XCTAssertEqual(session.currentIndex, 0)
+    }
+
     func testLibraryMetricsSeparatePhotosAndVideos() {
         let photo = MediaAsset(id: "photo", kind: .photo, creationDate: nil, pixelWidth: 4_000, pixelHeight: 3_000, duration: 0)
         let video = MediaAsset(id: "video", kind: .video, creationDate: nil, pixelWidth: 1_920, pixelHeight: 1_080, duration: 60)

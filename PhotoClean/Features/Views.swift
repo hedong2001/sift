@@ -1,6 +1,15 @@
 import AVKit
 import Combine
+import MapKit
+import PhotosUI
 import SwiftUI
+
+private enum Brand {
+    static let ink = Color(red: 22 / 255, green: 50 / 255, blue: 79 / 255)
+    static let lake = Color(red: 57 / 255, green: 121 / 255, blue: 246 / 255)
+    static let mint = Color(red: 191 / 255, green: 230 / 255, blue: 208 / 255)
+    static let paper = Color(red: 244 / 255, green: 243 / 255, blue: 239 / 255)
+}
 
 struct RootView: View {
     @EnvironmentObject private var model: AppViewModel
@@ -17,7 +26,7 @@ struct RootView: View {
             case .completion: CompletionView()
             }
         }
-        .tint(.indigo)
+        .tint(Brand.lake)
         .onChange(of: scenePhase) { _, phase in if phase == .active { model.refreshAuthorization() } }
         .alert("无法完成操作", isPresented: Binding(get: { model.errorMessage != nil }, set: { if !$0 { model.dismissError() } })) {
             Button("知道了", role: .cancel) { model.dismissError() }
@@ -27,31 +36,83 @@ struct RootView: View {
 
 private struct OnboardingView: View {
     @EnvironmentObject private var model: AppViewModel
+
     var body: some View {
-        VStack(spacing: 26) {
-            Spacer()
-            Image(systemName: "sparkles.rectangle.stack.fill").font(.system(size: 58)).foregroundStyle(.indigo)
-            Text("随机遇见旧照片").font(.largeTitle.bold())
-            Text("照片和视频只在你的设备上处理。上滑加入待删除，本轮结束后再统一确认。")
-                .multilineTextAlignment(.center).foregroundStyle(.secondary).padding(.horizontal, 32)
-            Spacer()
-            Button("开始回顾") { model.requestAccess() }.buttonStyle(.borderedProminent).controlSize(.large)
-            Text("不会上传你的照片或视频").font(.footnote).foregroundStyle(.secondary)
-        }.padding(28)
+        ZStack {
+            Brand.paper.ignoresSafeArea()
+            Circle()
+                .fill(Brand.mint.opacity(0.45))
+                .frame(width: 260, height: 260)
+                .blur(radius: 2)
+                .offset(x: 150, y: -330)
+
+            VStack(spacing: 0) {
+                Spacer()
+                PhotoStackMark(size: 132)
+                    .padding(.bottom, 34)
+                Text("给相册留一点呼吸")
+                    .font(.system(size: 34, weight: .bold, design: .serif))
+                    .multilineTextAlignment(.center)
+                Text("随机重逢照片和视频，轻轻一滑完成取舍。删除前，你还会再确认一次。")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
+                Spacer()
+                Button { model.requestAccess() } label: {
+                    Text("开始整理")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(Brand.lake)
+                Text("照片与视频只在这台 iPhone 上处理")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 12)
+            }
+            .padding(24)
+        }
     }
 }
 
 private struct PermissionBlockedView: View {
     @EnvironmentObject private var model: AppViewModel
+
     var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "photo.badge.exclamationmark").font(.system(size: 48)).foregroundStyle(.orange)
-            Text("需要相册访问权限").font(.title2.bold())
-            Text("PhotoClean 只能查看你允许访问的照片和视频，并且只会在你确认后发起删除。")
-                .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Button("前往设置") { model.openSettings() }.buttonStyle(.borderedProminent)
-            Button("重新检查") { model.refreshAuthorization() }.buttonStyle(.bordered)
-        }.padding(32)
+        ZStack {
+            Brand.paper.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Spacer()
+                ZStack {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(.white)
+                        .shadow(color: Brand.ink.opacity(0.08), radius: 24, y: 12)
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: 42, weight: .medium))
+                        .foregroundStyle(Brand.ink)
+                }
+                .frame(width: 116, height: 116)
+                Text("需要相册访问权限")
+                    .font(.title2.weight(.semibold))
+                Text("PhotoClean 只会查看你允许访问的内容；真正删除前，App 和系统都会再次请你确认。")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("前往设置") { model.openSettings() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+                    .tint(Brand.lake)
+                    .frame(maxWidth: .infinity)
+                Button("重新检查") { model.refreshAuthorization() }
+                    .buttonStyle(.bordered)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(24)
+        }
     }
 }
 
@@ -61,63 +122,48 @@ private struct HomeView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("PhotoClean")
-                                .font(.largeTitle.bold())
-                            Text("把相册整理成轻松的小习惯")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "sparkles.rectangle.stack.fill")
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(.indigo)
-                            .padding(13)
-                            .background(.indigo.opacity(0.1), in: Circle())
-                    }
+            ZStack {
+                Color(.systemGroupedBackground).ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        HomeHeader { showSettings = true }
+                        LibraryHeroCard()
 
-                    if model.authorization == .limited {
-                        LimitedAccessBanner { model.manageLimitedPhotos() }
-                    }
-
-                    LibraryOverviewCard()
-
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("清理成果")
-                            .font(.title3.bold())
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                            DashboardMetricTile(
-                                icon: "checkmark.circle.fill",
-                                tint: .green,
-                                value: "\(model.cleanupStats.deletedItemCount)",
-                                label: "累计删除",
-                                detail: "\(model.cleanupStats.deletedPhotoCount) 照片 · \(model.cleanupStats.deletedVideoCount) 视频"
+                        SectionLabel(title: "媒体库", detail: "你允许访问的内容")
+                        HStack(spacing: 12) {
+                            MediaMetricCard(
+                                icon: "photo",
+                                title: "照片",
+                                count: model.libraryMetrics.photoCount,
+                                storage: model.estimatedPhotoStorage,
+                                tint: Brand.lake
                             )
-                            DashboardMetricTile(
-                                icon: "externaldrive.fill.badge.checkmark",
-                                tint: .indigo,
-                                value: model.reclaimedStorage,
-                                label: "可释放空间",
-                                detail: "\(model.cleanupStats.cleanupSessions) 次清理"
+                            MediaMetricCard(
+                                icon: "video",
+                                title: "视频",
+                                count: model.libraryMetrics.videoCount,
+                                storage: model.estimatedVideoStorage,
+                                tint: Brand.ink
                             )
                         }
+
+                        CleanupAchievementCard()
+                        ReviewProgressCard()
+
+                        if model.authorization == .limited {
+                            LimitedAccessCard()
+                        }
+
+                        Label("空间为本机估算值；内容永久移出“最近删除”后才会真正释放空间。", systemImage: "info.circle")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 4)
                     }
-
-                    ReviewProgressCard()
-
-                    Label("空间来自照片尺寸、视频分辨率和时长估算；项目进入“最近删除”后，永久删除才会真正释放设备空间。", systemImage: "info.circle")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, model.hasSavedSession ? 170 : 116)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 24)
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     if model.hasSavedSession {
@@ -126,6 +172,7 @@ private struct HomeView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(Brand.lake)
                         .controlSize(.large)
                         Button { model.startNewSession() } label: {
                             Label("开始新一轮", systemImage: "shuffle")
@@ -139,117 +186,180 @@ private struct HomeView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(Brand.lake)
                         .controlSize(.large)
                     }
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .background(.ultraThinMaterial)
+                .background(.bar)
             }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
-                        .accessibilityLabel("设置")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }
 }
 
-private struct LibraryOverviewCard: View {
+private struct HomeHeader: View {
+    let openSettings: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("PhotoClean")
+                    .font(.largeTitle.bold())
+                Text("从记忆里，留下一点空间")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(action: openSettings) {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.headline)
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 44, height: 44)
+                    .background(.background, in: Circle())
+            }
+            .accessibilityLabel("设置")
+        }
+    }
+}
+
+private struct LibraryHeroCard: View {
     @EnvironmentObject private var model: AppViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Label("相册估算空间", systemImage: "chart.pie.fill")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.85))
-            Text(model.estimatedLibraryStorage)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.75)
-                .lineLimit(1)
-
-            HStack(spacing: 12) {
-                MediaBreakdown(icon: "photo.fill", count: model.libraryMetrics.photoCount, storage: model.estimatedPhotoStorage, label: "照片")
-                Divider().overlay(.white.opacity(0.25))
-                MediaBreakdown(icon: "video.fill", count: model.libraryMetrics.videoCount, storage: model.estimatedVideoStorage, label: "视频")
-            }
-        }
-        .padding(22)
-        .background(
+        ZStack(alignment: .bottomTrailing) {
             LinearGradient(
-                colors: [Color(red: 0.26, green: 0.20, blue: 0.92), Color(red: 0.45, green: 0.22, blue: 0.92), Color(red: 0.12, green: 0.48, blue: 0.95)],
+                colors: [Brand.ink, Color(red: 25 / 255, green: 73 / 255, blue: 128 / 255), Brand.lake.opacity(0.92)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
-        )
-        .overlay(alignment: .topTrailing) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 54))
-                .foregroundStyle(.white.opacity(0.12))
-                .padding(18)
-        }
-        .shadow(color: .indigo.opacity(0.22), radius: 18, y: 10)
-    }
-}
+            )
+            Circle()
+                .fill(Brand.mint.opacity(0.16))
+                .frame(width: 220, height: 220)
+                .blur(radius: 2)
+                .offset(x: 70, y: 80)
 
-private struct MediaBreakdown: View {
-    let icon: String
-    let count: Int
-    let storage: String
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.headline)
-                .frame(width: 32, height: 32)
-                .background(.white.opacity(0.16), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(count) \(label)")
-                    .font(.subheadline.weight(.semibold))
-                Text(storage)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("相册概览")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.72))
+                Text(model.estimatedLibraryStorage)
+                    .font(.system(size: 43, weight: .semibold, design: .serif))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.top, 8)
+                Text("估算占用空间")
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(.white.opacity(0.68))
+                    .padding(.top, 3)
+                Spacer()
+                HStack(spacing: 8) {
+                    Image(systemName: "photo.stack")
+                    Text("\(model.libraryMetrics.totalCount) 项可回顾媒体")
+                }
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+
+            PhotoStackMark(size: 92)
+                .padding(.trailing, 24)
+                .padding(.bottom, 18)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 232)
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: Brand.ink.opacity(0.18), radius: 24, y: 14)
     }
 }
 
-private struct DashboardMetricTile: View {
-    let icon: String
-    let tint: Color
-    let value: String
-    let label: String
+private struct SectionLabel: View {
+    let title: String
     let detail: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundStyle(tint)
-                .frame(width: 36, height: 36)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
-            Text(value)
-                .font(.title2.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.72)
-            Text(label)
-                .font(.subheadline.weight(.semibold))
-            Text(detail)
-                .font(.caption2)
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.headline)
+            Spacer()
+            Text(detail).font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 2)
+        .padding(.bottom, -10)
+    }
+}
+
+private struct MediaMetricCard: View {
+    let icon: String
+    let title: String
+    let count: Int
+    let storage: String
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 34, height: 34)
+                    .background(tint.opacity(0.11), in: Circle())
+                Spacer()
+                Text(storage)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            Text("\(count)")
+                .font(.system(size: 27, weight: .semibold))
+                .monospacedDigit()
+            Text(title)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .frame(minHeight: 28, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(.background, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}
+
+private struct CleanupAchievementCard: View {
+    @EnvironmentObject private var model: AppViewModel
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Brand.mint.opacity(0.52))
+                Image(systemName: "sparkles")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Brand.ink)
+            }
+            .frame(width: 58, height: 58)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("清理成果")
+                    .font(.headline)
+                Text("已整理 \(model.cleanupStats.deletedItemCount) 项 · \(model.cleanupStats.cleanupSessions) 轮")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text("最近：\(model.lastCleanupText)")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(model.reclaimedStorage)
+                    .font(.headline)
+                    .monospacedDigit()
+                Text("预计释放")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(18)
+        .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
@@ -257,133 +367,478 @@ private struct ReviewProgressCard: View {
     @EnvironmentObject private var model: AppViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("回顾进度", systemImage: "clock.arrow.circlepath")
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("回顾进度")
+                        .font(.headline)
+                    Text("每轮随机遇见 \(model.sessionSize) 项")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                Text("\(model.reviewedCount) / \(model.libraryMetrics.totalCount)")
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                Text("\(Int(model.reviewFraction * 100))%")
+                    .font(.title3.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Brand.lake)
             }
             ProgressView(value: model.reviewFraction)
-                .tint(.indigo)
+                .tint(Brand.lake)
             HStack {
-                Text("每轮 \(model.sessionSize) 项")
+                Text("已回顾 \(model.reviewedCount) 项")
                 Spacer()
-                Text("最近清理：\(model.lastCleanupText)")
+                Text("共 \(model.libraryMetrics.totalCount) 项")
             }
             .font(.caption)
             .foregroundStyle(.secondary)
         }
         .padding(18)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
-private struct LimitedAccessBanner: View {
-    let action: () -> Void
+private struct LimitedAccessCard: View {
+    @EnvironmentObject private var model: AppViewModel
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "lock.fill")
-                .foregroundStyle(.orange)
-            Text("当前统计仅包含你允许访问的媒体")
-                .font(.footnote)
-            Spacer()
-            Button("管理", action: action)
-                .font(.footnote.weight(.semibold))
+        Button { model.manageLimitedPhotos() } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "lock.fill")
+                    .foregroundStyle(Brand.ink)
+                    .frame(width: 40, height: 40)
+                    .background(Brand.mint.opacity(0.55), in: Circle())
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("当前为有限访问")
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    Text("管理 PhotoClean 可以回顾的照片")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(16)
+            .background(Brand.mint.opacity(0.22), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
-        .padding(14)
-        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
+        .buttonStyle(.plain)
+    }
+}
+
+private struct PhotoStackMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+                .fill(Brand.mint)
+                .frame(width: size * 0.82, height: size * 0.72)
+                .rotationEffect(.degrees(-8))
+                .offset(x: -size * 0.07, y: -size * 0.04)
+            ZStack {
+                RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
+                    .fill(Brand.paper)
+                GeometryReader { proxy in
+                    let width = proxy.size.width
+                    let height = proxy.size.height
+                    Circle()
+                        .fill(Brand.ink)
+                        .frame(width: width * 0.15, height: width * 0.15)
+                        .position(x: width * 0.31, y: height * 0.31)
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: height * 0.76))
+                        path.addQuadCurve(
+                            to: CGPoint(x: width, y: height * 0.67),
+                            control: CGPoint(x: width * 0.58, y: height * 0.38)
+                        )
+                        path.addLine(to: CGPoint(x: width, y: height))
+                        path.addLine(to: CGPoint(x: 0, y: height))
+                        path.closeSubpath()
+                    }
+                    .fill(Brand.ink)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.18, style: .continuous))
+            }
+            .frame(width: size * 0.82, height: size * 0.72)
+            .rotationEffect(.degrees(5))
+            .offset(x: size * 0.07, y: size * 0.05)
+            .shadow(color: Brand.ink.opacity(0.14), radius: size * 0.08, y: size * 0.05)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
 private struct ReviewView: View {
     @EnvironmentObject private var model: AppViewModel
     @State private var drag = CGSize.zero
+    @State private var detailsAsset: MediaAsset?
+    @State private var videoProgress = 0.0
+    @State private var videoDuration = 0.0
+    @State private var videoSeekTarget: Double?
+
     var body: some View {
         ZStack {
-            Rectangle().fill(.black).ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             if let asset = model.currentAsset {
-                media(asset).offset(drag).rotationEffect(.degrees(drag.width / 28))
-                    .gesture(DragGesture().onChanged { drag = $0.translation }.onEnded { value in
-                        model.handleDrag(value.translation)
-                        withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { drag = .zero }
-                    })
-                VStack {
+                media(asset)
+                    .offset(drag)
+                    .contentShape(Rectangle())
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 12)
+                            .onChanged { drag = $0.translation }
+                            .onEnded { value in
+                                model.handleDrag(value.translation)
+                                withAnimation(.snappy) { drag = .zero }
+                            }
+                    )
+
+                VStack(spacing: 0) {
                     HStack {
-                        Button { model.endSession() } label: { Image(systemName: "xmark") }.accessibilityLabel("结束回顾")
+                        Button { model.endSession() } label: { ReviewControl(symbol: "xmark") }
+                            .accessibilityLabel("结束回顾")
                         Spacer()
                         VStack(spacing: 2) {
-                            Text(asset.formattedDate).font(.caption)
-                            Text("\(model.progress) / \(model.totalCount)").font(.caption2)
-                        }.foregroundStyle(.white)
+                            Text(asset.formattedDate)
+                            Text("\(model.progress) / \(model.totalCount)")
+                                .monospacedDigit()
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.white)
                         Spacer()
-                        Label("\(model.deletionAssets.count)", systemImage: "trash").font(.caption).foregroundStyle(.white)
-                    }.padding()
+                        Label("\(model.deletionAssets.count)", systemImage: "trash")
+                            .font(.caption)
+                            .foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+
                     Spacer()
-                    HStack(spacing: 26) {
-                        Button { model.undo() } label: { Label("撤销", systemImage: "arrow.uturn.backward") }
-                        if asset.isVideo { Button { model.toggleMute() } label: { Label("切换静音", systemImage: model.session?.muted == true ? "speaker.slash" : "speaker.wave.2") } }
-                        Button { model.markForDeletion() } label: { Label("待删除", systemImage: "trash") }.foregroundStyle(.red)
-                        Button { model.advance() } label: { Label("下一项", systemImage: "arrow.right") }
-                    }.labelStyle(.iconOnly).font(.title2).padding().background(.ultraThinMaterial, in: Capsule())
+
+                    dragIndicator
+
+                    Spacer()
+                    if asset.isVideo, videoDuration > 0 {
+                        VideoProgressBar(
+                            progress: $videoProgress,
+                            duration: videoDuration,
+                            onSeek: { videoSeekTarget = $0 }
+                        )
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 14)
+                    }
+                    HStack(spacing: 14) {
+                        if asset.isVideo {
+                            Button { model.toggleMute() } label: {
+                                ReviewControl(symbol: model.session?.muted == true ? "speaker.slash" : "speaker.wave.2")
+                            }
+                            .accessibilityLabel(model.session?.muted == true ? "打开声音" : "静音")
+                        }
+                        Button { detailsAsset = asset } label: {
+                            ReviewControl(symbol: "info.circle")
+                        }
+                        .accessibilityLabel("查看照片详情")
+                    }
+                    .padding(.bottom, 12)
                 }
             } else {
                 ProgressView().tint(.white)
             }
         }
-        .animation(.spring(response: 0.32, dampingFraction: 0.82), value: model.session?.currentIndex)
+        .animation(.snappy, value: model.session?.currentIndex)
+        .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
+        .onChange(of: model.currentAsset?.id) { _, _ in
+            videoProgress = 0
+            videoDuration = 0
+            videoSeekTarget = nil
+        }
+    }
+
+    @ViewBuilder private var dragIndicator: some View {
+        if drag.width < -50 {
+            Label("下一项", systemImage: "chevron.right")
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(.black.opacity(0.45), in: Capsule())
+        } else if drag.width > 50 {
+            Label("上一项", systemImage: "chevron.left")
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(.black.opacity(0.45), in: Capsule())
+        } else if drag.height < -50 {
+            Label("待删除", systemImage: "trash")
+                .foregroundStyle(.red)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(.black.opacity(0.45), in: Capsule())
+        } else if let asset = model.currentAsset, model.session?.pendingDeletionIDs.contains(asset.id) == true {
+            Label("已加入待删除", systemImage: "trash.fill")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Color.red.opacity(0.72), in: Capsule())
+        }
     }
 
     @ViewBuilder private func media(_ asset: MediaAsset) -> some View {
-        if asset.isVideo { VideoPlayerContainer(item: model.currentPlayerItem, muted: model.session?.muted ?? true) }
-        else if let image = model.currentImage { Image(uiImage: image).resizable().scaledToFit().padding(.vertical, 40) }
+        if asset.isVideo {
+            VideoPlayerContainer(
+                item: model.currentPlayerItem,
+                muted: model.session?.muted ?? true,
+                playbackProgress: $videoProgress,
+                duration: $videoDuration,
+                seekTarget: videoSeekTarget
+            )
+            .allowsHitTesting(false)
+        }
+        else if asset.isLivePhoto, let livePhoto = model.currentLivePhoto {
+            LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true)
+                .allowsHitTesting(false)
+        }
+        else if let image = model.currentImage { Image(uiImage: image).resizable().scaledToFit().padding(.vertical, 44).allowsHitTesting(false) }
         else { ProgressView().tint(.white) }
     }
 }
 
-private struct VideoPlayerContainer: View {
-    let item: AVPlayerItem?; let muted: Bool
-    @State private var player = AVPlayer()
+private struct ReviewControl: View {
+    let symbol: String
+    var tint: Color = .white
+
     var body: some View {
-        VideoPlayer(player: player).onAppear { configure(item) }
+        Image(systemName: symbol)
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: 46, height: 46)
+            .background(.ultraThinMaterial, in: Circle())
+    }
+}
+
+private struct VideoPlayerContainer: View {
+    let item: AVPlayerItem?
+    let muted: Bool
+    @Binding var playbackProgress: Double
+    @Binding var duration: Double
+    let seekTarget: Double?
+    @State private var player = AVPlayer()
+    @State private var timeObserver: Any?
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .onAppear {
+                configure(item)
+                installTimeObserver()
+            }
             .onChange(of: item) { _, newItem in configure(newItem) }
-            .onDisappear { player.pause() }
+            .onChange(of: muted) { _, isMuted in player.isMuted = isMuted }
+            .onChange(of: seekTarget) { _, target in seek(to: target) }
+            .onDisappear {
+                removeTimeObserver()
+                player.pause()
+            }
             .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)) { note in
                 guard note.object as? AVPlayerItem === player.currentItem else { return }
-                player.seek(to: .zero); player.play()
+                player.seek(to: .zero)
+                playbackProgress = 0
+                player.play()
             }
     }
-    private func configure(_ item: AVPlayerItem?) { player.replaceCurrentItem(with: item); player.isMuted = muted; if item != nil { player.play() } }
+
+    private func configure(_ item: AVPlayerItem?) {
+        player.replaceCurrentItem(with: item)
+        player.isMuted = muted
+        playbackProgress = 0
+        duration = 0
+        if item != nil { player.play() }
+    }
+
+    private func installTimeObserver() {
+        guard timeObserver == nil else { return }
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.25, preferredTimescale: 600),
+            queue: .main
+        ) { time in
+            let total = player.currentItem?.duration.seconds ?? 0
+            guard total.isFinite, total > 0 else { return }
+            duration = total
+            playbackProgress = min(1, max(0, time.seconds / total))
+        }
+    }
+
+    private func removeTimeObserver() {
+        guard let timeObserver else { return }
+        player.removeTimeObserver(timeObserver)
+        self.timeObserver = nil
+    }
+
+    private func seek(to target: Double?) {
+        guard let target, duration > 0 else { return }
+        let targetTime = CMTime(seconds: duration * min(1, max(0, target)), preferredTimescale: 600)
+        player.seek(to: targetTime, toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+}
+
+private struct VideoProgressBar: View {
+    @Binding var progress: Double
+    let duration: Double
+    let onSeek: (Double) -> Void
+
+    var body: some View {
+        VStack(spacing: 5) {
+            Slider(value: $progress, in: 0...1, onEditingChanged: { editing in
+                if !editing { onSeek(progress) }
+            })
+            .tint(.white)
+            HStack {
+                Text(formattedTime(duration * progress))
+                Spacer()
+                Text(formattedTime(duration))
+            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.78))
+        }
+    }
+
+    private func formattedTime(_ time: Double) -> String {
+        let seconds = max(0, Int(time.rounded(.down)))
+        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+private struct LivePhotoPlayerContainer: UIViewRepresentable {
+    let livePhoto: PHLivePhoto?
+    let muted: Bool
+
+    func makeUIView(context: Context) -> PHLivePhotoView {
+        let view = PHLivePhotoView()
+        view.backgroundColor = .black
+        return view
+    }
+
+    func updateUIView(_ view: PHLivePhotoView, context: Context) {
+        view.isMuted = muted
+        guard view.livePhoto !== livePhoto else { return }
+        view.livePhoto = livePhoto
+        if livePhoto != nil { view.startPlayback(with: .full) }
+    }
 }
 
 private struct DeletionReviewView: View {
     @EnvironmentObject private var model: AppViewModel
     @State private var selected: MediaAsset?
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 3)
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("确认待删除项").font(.largeTitle.bold())
-                    Text("\(model.deletionAssets.count) 项会在系统确认后移入“最近删除”。你可以先移除不想删的内容。").foregroundStyle(.secondary)
-                    LazyVGrid(columns: columns, spacing: 8) {
-                        ForEach(model.deletionAssets) { asset in
-                            AssetThumbnail(asset: asset).onTapGesture { selected = asset }
-                                .overlay(alignment: .topTrailing) { Button { model.removeFromDeletion(asset.id) } label: { Image(systemName: "xmark.circle.fill") }.padding(5) }
+            Group {
+                if model.deletionAssets.isEmpty {
+                    ContentUnavailableView(
+                        "没有待删除项目",
+                        systemImage: "trash",
+                        description: Text("继续回顾，向上滑动可将项目加入这里。")
+                    )
+                } else {
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            DeletionSummaryCard()
+                            LazyVGrid(columns: columns, spacing: 7) {
+                                ForEach(model.deletionAssets) { asset in
+                                AssetThumbnail(asset: asset)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { selected = asset }
+                                    .overlay(alignment: .topTrailing) {
+                                        Button { model.removeFromDeletion(asset.id) } label: {
+                                            Image(systemName: "xmark")
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(.white)
+                                                .padding(7)
+                                                .background(.black.opacity(0.45), in: Circle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .padding(6)
+                                        .accessibilityLabel("移出待删除")
+                                    }
+                                }
+                            }
                         }
+                        .padding(20)
                     }
-                }.padding()
+                }
             }
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("继续回顾") { model.resumeReview() } } }
+            .navigationTitle("待删除")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("继续回顾") { model.resumeReview() }
+                }
+            }
             .safeAreaInset(edge: .bottom) {
-                Button(model.deletionAssets.isEmpty ? "完成本轮" : "删除 \(model.deletionAssets.count) 项") { model.commitDeletion() }
-                    .buttonStyle(.borderedProminent).tint(.red).controlSize(.large).padding().frame(maxWidth: .infinity).background(.bar)
+                VStack(spacing: 7) {
+                    Text("删除后会移入系统“最近删除”")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button(model.deletionAssets.isEmpty ? "完成本轮" : "删除 \(model.deletionAssets.count) 项") {
+                        model.commitDeletion()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.bar)
             }
             .sheet(item: $selected) { asset in FullPreview(asset: asset) }
         }
+    }
+}
+
+private struct DeletionSummaryCard: View {
+    @EnvironmentObject private var model: AppViewModel
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            LinearGradient(
+                colors: [Brand.ink, Color(red: 36 / 255, green: 75 / 255, blue: 112 / 255)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(Brand.mint.opacity(0.18))
+                .frame(width: 150, height: 150)
+                .offset(x: 45, y: -55)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("这轮的取舍")
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.76))
+                HStack(alignment: .lastTextBaseline) {
+                    Text("\(model.deletionAssets.count)")
+                        .font(.system(size: 40, weight: .semibold, design: .serif))
+                    Text("项待确认")
+                        .font(.subheadline)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(model.pendingDeletionStorage)
+                            .font(.headline)
+                        Text("预计空间")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.62))
+                    }
+                }
+                .foregroundStyle(.white)
+                Text("点按可以预览，右上角可移出待删除。")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 
@@ -393,10 +848,21 @@ private struct AssetThumbnail: View {
     @State private var image: UIImage?
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Rectangle().fill(.gray.opacity(0.25))
+            Rectangle().fill(.tertiary)
             if let image { Image(uiImage: image).resizable().scaledToFill() }
-            if asset.isVideo { Label(asset.formattedDuration, systemImage: "play.fill").font(.caption2).padding(4).foregroundStyle(.white).background(.black.opacity(0.6), in: Capsule()).padding(5) }
-        }.aspectRatio(1, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 10)).task(id: asset.id) { image = await model.image(for: asset.id) }
+            if asset.isVideo {
+                Label(asset.formattedDuration, systemImage: "play.fill")
+                    .font(.caption2)
+                    .padding(4)
+                    .foregroundStyle(.white)
+                    .background(.black.opacity(0.6), in: Capsule())
+                    .padding(5)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipped()
+        .task(id: asset.id) { image = await model.image(for: asset.id) }
     }
 }
 
@@ -406,42 +872,283 @@ private struct FullPreview: View {
     let asset: MediaAsset
     @State private var image: UIImage?
     @State private var playerItem: AVPlayerItem?
+    @State private var livePhoto: PHLivePhoto?
+    @State private var detailsAsset: MediaAsset?
+    @State private var videoProgress = 0.0
+    @State private var videoDuration = 0.0
     var body: some View {
         NavigationStack {
             ZStack {
                 Color.black.ignoresSafeArea()
-                if asset.isVideo, let playerItem { VideoPlayerContainer(item: playerItem, muted: model.session?.muted ?? true) }
+                if asset.isVideo, let playerItem {
+                    VideoPlayerContainer(
+                        item: playerItem,
+                        muted: model.session?.muted ?? true,
+                        playbackProgress: $videoProgress,
+                        duration: $videoDuration,
+                        seekTarget: nil
+                    )
+                }
+                else if asset.isLivePhoto, let livePhoto { LivePhotoPlayerContainer(livePhoto: livePhoto, muted: model.session?.muted ?? true) }
                 else if let image { Image(uiImage: image).resizable().scaledToFit() }
                 else { ProgressView().tint(.white) }
             }
-            .navigationTitle(asset.formattedDate).toolbar { Button("完成") { dismiss() } }
+            .navigationTitle(asset.formattedDate)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { detailsAsset = asset } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("查看照片详情")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
             .task(id: asset.id) {
                 if asset.isVideo { playerItem = await model.playerItem(for: asset.id) }
+                else if asset.isLivePhoto { livePhoto = await model.livePhoto(for: asset.id) }
                 else { image = await model.fullImage(for: asset.id) }
             }
+            .sheet(item: $detailsAsset) { MediaDetailsSheet(asset: $0) }
         }
+    }
+}
+
+private struct MediaDetailsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var model: AppViewModel
+    let asset: MediaAsset
+    @State private var captureMetadata: CaptureMetadata?
+    @State private var resourceMetadata: AssetResourceMetadata?
+
+    private var originalFilename: String? { resourceMetadata?.originalFilename ?? asset.originalFilename }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack(spacing: 16) {
+                        Image(systemName: asset.isVideo ? "video.fill" : asset.kind == .livePhoto ? "livephoto" : "photo.fill")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(Brand.lake)
+                            .frame(width: 54, height: 54)
+                            .background(Brand.lake.opacity(0.12), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(asset.mediaTypeName)
+                                .font(.title3.weight(.semibold))
+                            Text(asset.formattedDimensions)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+
+                    DetailSection(title: "拍摄信息", rows: captureInfoRows)
+                    DetailSection(title: "文件信息", rows: fileInfoRows)
+
+                    if let coordinate {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("拍摄地点")
+                                .font(.headline)
+                            Map(initialPosition: .region(MKCoordinateRegion(
+                                center: coordinate,
+                                span: MKCoordinateSpan(latitudeDelta: 0.012, longitudeDelta: 0.012)
+                            ))) {
+                                Marker("拍摄地点", coordinate: coordinate)
+                            }
+                            .frame(height: 180)
+                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        }
+                    }
+
+                    if let captureMetadata, captureMetadata.hasDetails {
+                        DetailSection(title: "拍摄参数", rows: captureSettingsRows(captureMetadata))
+                    }
+
+                    Label("“预计占用”根据分辨率和视频时长计算，并非原始文件大小。", systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(20)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle("照片详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .task(id: asset.id) {
+                resourceMetadata = model.resourceMetadata(for: asset.id)
+                captureMetadata = await model.captureMetadata(for: asset.id)
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var coordinate: CLLocationCoordinate2D? {
+        guard let latitude = asset.latitude, let longitude = asset.longitude else { return nil }
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    private var captureInfoRows: [DetailItem] {
+        var rows = [DetailItem(label: "拍摄时间", value: asset.formattedDateTime, icon: "calendar")]
+        if asset.addedDate != nil {
+            rows.append(.init(label: "添加到图库", value: asset.formattedAddedDate, icon: "plus.circle"))
+        }
+        rows.append(.init(label: "最后修改", value: asset.formattedModificationDate, icon: "pencil.line"))
+        return rows
+    }
+
+    private var fileInfoRows: [DetailItem] {
+        var rows: [DetailItem] = []
+        if let originalFilename { rows.append(.init(label: "文件名", value: originalFilename, icon: "doc")) }
+        rows.append(.init(label: "分辨率", value: asset.formattedDimensions, icon: "viewfinder"))
+        if asset.isVideo { rows.append(.init(label: "时长", value: asset.formattedDuration, icon: "clock")) }
+        if !asset.mediaSubtypes.isEmpty {
+            rows.append(.init(label: "媒体特性", value: asset.mediaSubtypes.joined(separator: "、"), icon: "sparkles"))
+        }
+        if asset.isFavorite || asset.isHidden || asset.hasAdjustments {
+            rows.append(.init(label: "状态", value: asset.statusText, icon: "checkmark.seal"))
+        }
+        rows.append(.init(label: "预计占用", value: StorageText.format(asset.estimatedByteSize), icon: "internaldrive"))
+        return rows
+    }
+
+    private func captureSettingsRows(_ metadata: CaptureMetadata) -> [DetailItem] {
+        [
+            .init(label: "相机", value: metadata.camera, icon: "camera"),
+            .init(label: "镜头", value: metadata.lens, icon: "viewfinder"),
+            .init(label: "光圈", value: metadata.aperture, icon: "circle.lefthalf.filled"),
+            .init(label: "快门", value: metadata.shutterSpeed, icon: "timer"),
+            .init(label: "感光度", value: metadata.iso, icon: "sun.max"),
+            .init(label: "焦距", value: metadata.focalLength, icon: "arrow.left.and.right")
+        ]
+        .compactMap { $0 }
+    }
+}
+
+private struct DetailItem: Identifiable {
+    let label: String
+    let value: String
+    let icon: String
+
+    var id: String { label }
+
+    init(label: String, value: String, icon: String) {
+        self.label = label
+        self.value = value
+        self.icon = icon
+    }
+
+    init?(label: String, value: String?, icon: String) {
+        guard let value, !value.isEmpty else { return nil }
+        self.init(label: label, value: value, icon: icon)
+    }
+}
+
+private struct DetailSection: View {
+    let title: String
+    let rows: [DetailItem]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.headline)
+                .padding(.horizontal, 2)
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { Divider().padding(.leading, 42) }
+                    DetailRow(label: row.label, value: row.value, icon: row.icon)
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(.background, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+}
+
+private struct DetailRow: View {
+    let label: String
+    let value: String
+    let icon: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(Brand.lake)
+                .frame(width: 18)
+            Text(label)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 12)
+            Text(value)
+                .multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .padding(.vertical, 14)
     }
 }
 
 private struct CompletionView: View {
     @EnvironmentObject private var model: AppViewModel
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer(); Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(.green)
-            Text("这一轮完成了").font(.title.bold())
-            Text("已提交删除 \(model.completedDeletionCount) 项。它们会保留在系统“最近删除”中，直到系统清理或你手动永久删除。").multilineTextAlignment(.center).foregroundStyle(.secondary).padding(.horizontal, 28)
-            if model.completedDeletionBytes > 0 {
-                Label("本轮约可释放 \(StorageText.format(model.completedDeletionBytes))", systemImage: "externaldrive.badge.checkmark")
+        ZStack {
+            Brand.paper.ignoresSafeArea()
+            Circle()
+                .fill(Brand.mint.opacity(0.38))
+                .frame(width: 300, height: 300)
+                .offset(x: 170, y: -360)
+
+            VStack(spacing: 16) {
+                Spacer()
+                ZStack {
+                    Circle().fill(Brand.mint)
+                    Circle()
+                        .stroke(Brand.ink.opacity(0.12), lineWidth: 1)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 38, weight: .bold))
+                        .foregroundStyle(Brand.ink)
+                }
+                .frame(width: 104, height: 104)
+                .shadow(color: Brand.ink.opacity(0.10), radius: 24, y: 12)
+                Text("这一轮，整理好了")
+                    .font(.system(size: 31, weight: .bold, design: .serif))
+                Text("已提交删除 \(model.completedDeletionCount) 项")
                     .font(.headline)
-                    .foregroundStyle(.indigo)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(.indigo.opacity(0.1), in: Capsule())
+
+                if model.completedDeletionBytes > 0 {
+                    Text(StorageText.format(model.completedDeletionBytes))
+                        .font(.system(size: 34, weight: .semibold))
+                        .foregroundStyle(Brand.lake)
+                    Text("本轮预计可释放空间")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, -10)
+                }
+
+                Text("这些内容会先保留在系统“最近删除”中，直到系统清理或你手动永久删除。")
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12)
+                Spacer()
+                VStack(spacing: 10) {
+                    Button("再来一轮") { model.refreshLibrary(); model.startNewSession() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .tint(Brand.lake)
+                        .frame(maxWidth: .infinity)
+                    Button("返回首页") { model.endSession() }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity)
+                }
             }
-            Spacer()
-            Button("再来一轮") { model.refreshLibrary(); model.startNewSession() }.buttonStyle(.borderedProminent).controlSize(.large)
-            Button("返回首页") { model.endSession() }
-        }.padding()
+            .padding(24)
+        }
     }
 }
 
@@ -454,7 +1161,7 @@ private struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("回顾") {
-                    Picker("每轮数量", selection: $model.sessionSize) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 项").tag($0) } }
+                    Picker("每轮数量", selection: $model.sessionSize) { ForEach([5, 10, 30], id: \.self) { Text("\($0) 项").tag($0) } }
                     Toggle("视频默认静音", isOn: $model.defaultMuted)
                     Toggle("触感反馈", isOn: $model.hapticsEnabled)
                     if model.hapticsEnabled { Button("测试触感") { model.testHaptics() } }
@@ -465,7 +1172,14 @@ private struct SettingsView: View {
                     Button("重置清理统计", role: .destructive) { confirmResetStats = true }
                 }
                 Section("隐私") { if model.authorization == .limited { Button("管理可访问照片") { model.manageLimitedPhotos() } }; Button("重置浏览历史", role: .destructive) { confirmReset = true } }
-            }.navigationTitle("设置").toolbar { Button("完成") { dismiss() } }
+            }
+            .navigationTitle("设置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
             .confirmationDialog("重置浏览历史？", isPresented: $confirmReset, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetHistory() } } message: { Text("这不会删除系统相册中的任何照片或视频。") }
             .confirmationDialog("重置清理统计？", isPresented: $confirmResetStats, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetCleanupStats() } } message: { Text("只清空 PhotoClean 的累计数字，不会改动系统相册。") }
         }
