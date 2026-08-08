@@ -50,6 +50,7 @@ import UIKit
     var estimatedLibraryStorage: String { StorageText.format(libraryMetrics.estimatedTotalBytes) }
     var estimatedPhotoStorage: String { StorageText.format(libraryMetrics.estimatedPhotoBytes) }
     var estimatedVideoStorage: String { StorageText.format(libraryMetrics.estimatedVideoBytes) }
+    var pendingDeletionStorage: String { StorageText.format(deletionAssets.reduce(0) { $0 + $1.estimatedByteSize }) }
     var reclaimedStorage: String { StorageText.format(cleanupStats.estimatedBytesReclaimed) }
     var reviewFraction: Double {
         guard libraryMetrics.totalCount > 0 else { return 0 }

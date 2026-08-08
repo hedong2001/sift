@@ -5,14 +5,14 @@
 ## 功能概览
 
 - 随机回顾照片和视频，优先展示尚未看过的媒体。
-- 左滑查看下一项、右滑撤销、上滑加入待删除列表。
+- 左滑查看下一项、右滑返回上一项、上滑加入待删除列表。
 - 在删除前复核本轮选择，并使用 PhotoKit 的系统确认流程批量删除。
 - 展示照片/视频数量、估算媒体空间和累计清理成果。
 - 支持完整或有限照片访问权限，以及 iCloud 媒体的异步加载。
 
 ## 文档
 
-项目文档的导航、开发验证方式和维护约定见 [docs/README.md](docs/README.md)。
+项目文档的导航、现行规格、视觉规范、开发验证方式和维护约定见 [docs/README.md](docs/README.md)。
 
 ## 要求
 
@@ -29,7 +29,7 @@
 ## 核心操作
 
 - 左滑或“下一项”：查看下一项。
-- 右滑或“撤销”：返回上一个决定。
+- 右滑或“上一项”：返回上一项，不自动取消已有待删除选择。
 - 上滑或“待删除”：加入本轮待删除队列。
 - “结束本轮”：进入复核；只有在复核页点击删除后，PhotoKit 才会调用系统删除确认。
 
@@ -41,7 +41,7 @@
 xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-`PhotoCleanTests` 当前覆盖随机队列去重、未看优先和会话撤销；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、视频与系统删除确认。
+`PhotoCleanTests` 当前覆盖随机队列去重、未看优先、右滑返回和删除状态保持；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、视频与系统删除确认。
 
 在仅安装 Command Line Tools 的环境中，可执行不依赖 XCTest 的核心规则验证器：
 
@@ -49,12 +49,12 @@ xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'p
 swift run PhotoCleanCoreVerifier
 ```
 
-更多开发与验证说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+更多开发与验证说明见 [docs/development/README.md](docs/development/README.md)。
 
 ## 隐私
 
 媒体仅通过 Apple PhotoKit 在设备本地读取和删除。工程未包含网络上传、账号、广告或分析 SDK。被删除媒体的最终保留期由系统“最近删除”相册控制。
 
-## 已知环境限制
+## 当前验证状态
 
-当前工作环境只有 Apple Command Line Tools，未安装完整 Xcode 或 iOS SDK；因此本次已完成工程格式、全量 Swift 语法和核心领域逻辑校验，但无法在此机器执行 iOS 构建、Simulator 测试或真机相册授权流程。
+当前环境已安装完整 Xcode，并已在连接的 iPhone 15 Pro Max 上完成构建、个人团队签名、安装和启动。相册权限、iCloud 媒体与系统删除确认仍应在每次相关功能变更后进行真机回归。
