@@ -29,6 +29,16 @@ private func asset(_ id: String) -> MediaAsset {
         SessionReducer.advance(&session)
         SessionReducer.advance(&session)
         precondition(session.isFinished)
+
+        let photo = MediaAsset(id: "photo", kind: .photo, creationDate: nil, pixelWidth: 4_000, pixelHeight: 3_000, duration: 0)
+        let video = MediaAsset(id: "video", kind: .video, creationDate: nil, pixelWidth: 1_920, pixelHeight: 1_080, duration: 60)
+        let metrics = LibraryMetrics(assets: [photo, video])
+        precondition(metrics.photoCount == 1 && metrics.videoCount == 1)
+        precondition(metrics.estimatedTotalBytes == photo.estimatedByteSize + video.estimatedByteSize)
+
+        var cleanup = CleanupStats()
+        cleanup.record(deletedAssets: [photo, video])
+        precondition(cleanup.deletedItemCount == 2 && cleanup.cleanupSessions == 1)
         print("PhotoClean core verification passed")
     }
 }

@@ -8,12 +8,16 @@ import UIKit
     @Published private(set) var route: Route = .onboarding
     @Published private(set) var authorization: LibraryAuthorization = .notDetermined
     @Published private(set) var assets: [MediaAsset] = []
+    @Published private(set) var libraryMetrics = LibraryMetrics()
+    @Published private(set) var cleanupStats = CleanupStats()
+    @Published private(set) var reviewedCount = 0
     @Published var session: ReviewSession?
     @Published var currentImage: UIImage?
     @Published var currentPlayerItem: AVPlayerItem?
     @Published var isLoadingMedia = false
     @Published var errorMessage: String?
     @Published var completedDeletionCount = 0
+    @Published var completedDeletionBytes: Int64 = 0
     @AppStorage("sessionSize") var sessionSize = 30
     @AppStorage("defaultMuted") var defaultMuted = true
     @AppStorage("hapticsEnabled") var hapticsEnabled = true
@@ -24,6 +28,7 @@ import UIKit
     private var currentLoad: Task<Void, Never>?
 
     init() {
+        cleanupStats = history.cleanupStats()
         library.onLibraryChanged = { [weak self] in self?.refreshLibrary() }
         refreshAuthorization()
     }
@@ -36,6 +41,17 @@ import UIKit
     var totalCount: Int { session?.assetIDs.count ?? 0 }
     var progress: Int { min((session?.currentIndex ?? 0) + 1, totalCount) }
     var hasSavedSession: Bool { history.loadSession() != nil }
+    var estimatedLibraryStorage: String { StorageText.format(libraryMetrics.estimatedTotalBytes) }
+    var estimatedPhotoStorage: String { StorageText.format(libraryMetrics.estimatedPhotoBytes) }
+    var estimatedVideoStorage: String { StorageText.format(libraryMetrics.estimatedVideoBytes) }
+    var reclaimedStorage: String { StorageText.format(cleanupStats.estimatedBytesReclaimed) }
+    var reviewFraction: Double {
+        guard libraryMetrics.totalCount > 0 else { return 0 }
+        return min(1, Double(reviewedCount) / Double(libraryMetrics.totalCount))
+    }
+    var lastCleanupText: String {
+        cleanupStats.lastCleanupDate?.formatted(date: .abbreviated, time: .omitted) ?? "尚未清理"
+    }
 
     func refreshAuthorization() {
         authorization = library.authorizationStatus()
@@ -57,6 +73,8 @@ import UIKit
     func refreshLibrary() {
         guard authorization.canRead else { return }
         assets = library.fetchAssets()
+        libraryMetrics = LibraryMetrics(assets: assets)
+        reviewedCount = Set(assets.map(\.id)).intersection(history.recentIDs()).count
         reconcileActiveSession()
     }
 
@@ -65,6 +83,7 @@ import UIKit
             errorMessage = PhotoCleanError.emptyLibrary.localizedDescription
             return
         }
+        impactFeedback(.medium)
         session = fresh
         history.save(fresh)
         route = .review
@@ -80,17 +99,18 @@ import UIKit
         restored.currentIndex = min(restored.currentIndex, restored.assetIDs.count)
         session = restored
         route = restored.isFinished ? .deletionReview : .review
+        impactFeedback(.medium)
         if route == .review { loadCurrentMedia() }
     }
 
-    func advance() { mutateSession { SessionReducer.advance(&$0) } }
+    func advance() { mutateSession { SessionReducer.advance(&$0) }; selectionFeedback() }
     func markForDeletion() { mutateSession { SessionReducer.markForDeletion(&$0) }; warningFeedback() }
-    func undo() { mutateSession { SessionReducer.undo(&$0) }; feedback(.light) }
+    func undo() { mutateSession { SessionReducer.undo(&$0) }; impactFeedback(.medium) }
 
     func handleDrag(_ translation: CGSize) {
         let horizontal = abs(translation.width) > abs(translation.height)
         if !horizontal && translation.height < -90 && abs(translation.height) > abs(translation.width) * 1.15 { markForDeletion() }
-        else if horizontal && translation.width < -80 { advance(); feedback(.light) }
+        else if horizontal && translation.width < -80 { advance() }
         else if horizontal && translation.width > 80 { undo() }
     }
 
@@ -101,6 +121,7 @@ import UIKit
         updated.muted.toggle()
         session = updated
         history.save(updated)
+        selectionFeedback()
     }
 
     func removeFromDeletion(_ id: String) {
@@ -108,14 +129,19 @@ import UIKit
         SessionReducer.removeFromDeletion(id, session: &session)
         self.session = session
         history.save(session)
+        selectionFeedback()
     }
 
     func commitDeletion() {
-        guard let session, !session.pendingDeletionIDs.isEmpty else { complete(deleted: 0); return }
+        guard let session, !session.pendingDeletionIDs.isEmpty else { complete(deleted: 0, reclaimedBytes: 0); return }
+        let pendingAssets = Dictionary(uniqueKeysWithValues: deletionAssets.map { ($0.id, $0) })
         Task {
             do {
                 let result = try await library.delete(ids: session.pendingDeletionIDs)
-                complete(deleted: result.deletedIDs.count)
+                let deletedAssets = result.deletedIDs.compactMap { pendingAssets[$0] }
+                cleanupStats = history.recordCleanup(deletedAssets)
+                let reclaimedBytes = deletedAssets.reduce(0) { $0 + $1.estimatedByteSize }
+                complete(deleted: result.deletedIDs.count, reclaimedBytes: reclaimedBytes)
             } catch {
                 errorMessage = error.localizedDescription
             }
@@ -125,7 +151,9 @@ import UIKit
     func dismissError() { errorMessage = nil }
     func manageLimitedPhotos() { library.presentLimitedPicker() }
     func openSettings() { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
-    func resetHistory() { history.resetHistory() }
+    func resetHistory() { history.resetHistory(); reviewedCount = 0 }
+    func resetCleanupStats() { history.resetCleanupStats(); cleanupStats = CleanupStats() }
+    func testHaptics() { impactFeedback(.heavy) }
     func endSession() { history.clearSession(); session = nil; currentLoad?.cancel(); currentImage = nil; currentPlayerItem = nil; route = .home }
 
     func image(for id: String) async -> UIImage? { await library.thumbnail(for: id) }
@@ -163,14 +191,16 @@ import UIKit
         }
     }
 
-    private func complete(deleted: Int) {
+    private func complete(deleted: Int, reclaimedBytes: Int64) {
         completedDeletionCount = deleted
+        completedDeletionBytes = reclaimedBytes
         if let session { history.recordViewed(session.assetIDs) }
         history.clearSession()
         session = nil
         currentImage = nil
         currentPlayerItem = nil
         route = .completion
+        successFeedback()
     }
 
     private func reconcileActiveSession() {
@@ -193,13 +223,31 @@ import UIKit
         if active.assetIDs.isEmpty { finish() }
     }
 
-    private func feedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+    private func impactFeedback(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
         guard hapticsEnabled else { return }
-        UIImpactFeedbackGenerator(style: style).impactOccurred()
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.prepare()
+        generator.impactOccurred(intensity: 1)
+    }
+
+    private func selectionFeedback() {
+        guard hapticsEnabled else { return }
+        let generator = UISelectionFeedbackGenerator()
+        generator.prepare()
+        generator.selectionChanged()
     }
 
     private func warningFeedback() {
         guard hapticsEnabled else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        generator.notificationOccurred(.warning)
+    }
+
+    private func successFeedback() {
+        guard hapticsEnabled else { return }
+        let generator = UINotificationFeedbackGenerator()
+        generator.prepare()
+        generator.notificationOccurred(.success)
     }
 }

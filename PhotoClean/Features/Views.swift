@@ -58,42 +58,244 @@ private struct PermissionBlockedView: View {
 private struct HomeView: View {
     @EnvironmentObject private var model: AppViewModel
     @State private var showSettings = false
+
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("PhotoClean").font(.largeTitle.bold())
-                Text("把相册整理变成一场轻松的随机回顾。") .foregroundStyle(.secondary)
-                if model.authorization == .limited {
-                    Label("当前仅可访问你选择的部分媒体", systemImage: "lock.fill")
-                        .font(.footnote).foregroundStyle(.orange)
-                    Button("管理可访问照片") { model.manageLimitedPhotos() }.buttonStyle(.bordered)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack(alignment: .center) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("PhotoClean")
+                                .font(.largeTitle.bold())
+                            Text("把相册整理成轻松的小习惯")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "sparkles.rectangle.stack.fill")
+                            .font(.system(size: 28, weight: .semibold))
+                            .foregroundStyle(.indigo)
+                            .padding(13)
+                            .background(.indigo.opacity(0.1), in: Circle())
+                    }
+
+                    if model.authorization == .limited {
+                        LimitedAccessBanner { model.manageLimitedPhotos() }
+                    }
+
+                    LibraryOverviewCard()
+
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("清理成果")
+                            .font(.title3.bold())
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                            DashboardMetricTile(
+                                icon: "checkmark.circle.fill",
+                                tint: .green,
+                                value: "\(model.cleanupStats.deletedItemCount)",
+                                label: "累计删除",
+                                detail: "\(model.cleanupStats.deletedPhotoCount) 照片 · \(model.cleanupStats.deletedVideoCount) 视频"
+                            )
+                            DashboardMetricTile(
+                                icon: "externaldrive.fill.badge.checkmark",
+                                tint: .indigo,
+                                value: model.reclaimedStorage,
+                                label: "可释放空间",
+                                detail: "\(model.cleanupStats.cleanupSessions) 次清理"
+                            )
+                        }
+                    }
+
+                    ReviewProgressCard()
+
+                    Label("空间来自照片尺寸、视频分辨率和时长估算；项目进入“最近删除”后，永久删除才会真正释放设备空间。", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: 14) {
-                    StatTile(value: "\(model.assets.count)", label: "可回顾媒体", icon: "photo.on.rectangle")
-                    StatTile(value: "\(model.sessionSize)", label: "每一轮", icon: "shuffle")
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
+            }
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    if model.hasSavedSession {
+                        Button { model.continueSession() } label: {
+                            Label("继续上次回顾", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        Button { model.startNewSession() } label: {
+                            Label("开始新一轮", systemImage: "shuffle")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                    } else {
+                        Button { model.startNewSession() } label: {
+                            Label("随机回顾 \(model.sessionSize) 项", systemImage: "shuffle")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                    }
                 }
-                Spacer()
-                Button { model.startNewSession() } label: { Label("随机回顾 \(model.sessionSize) 项", systemImage: "shuffle") }
-                    .buttonStyle(.borderedProminent).controlSize(.large).frame(maxWidth: .infinity)
-                if model.hasSavedSession {
-                    Button("继续上次回顾") { model.continueSession() }.frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.ultraThinMaterial)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
+                        .accessibilityLabel("设置")
                 }
             }
-            .padding(24)
-            .toolbar { Button { showSettings = true } label: { Image(systemName: "gearshape") } }
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
     }
 }
 
-private struct StatTile: View {
-    let value: String; let label: String; let icon: String
+private struct LibraryOverviewCard: View {
+    @EnvironmentObject private var model: AppViewModel
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon).foregroundStyle(.indigo)
-            Text(value).font(.title.bold())
-            Text(label).font(.caption).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity, alignment: .leading).padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18))
+        VStack(alignment: .leading, spacing: 18) {
+            Label("相册估算空间", systemImage: "chart.pie.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.85))
+            Text(model.estimatedLibraryStorage)
+                .font(.system(size: 38, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
+
+            HStack(spacing: 12) {
+                MediaBreakdown(icon: "photo.fill", count: model.libraryMetrics.photoCount, storage: model.estimatedPhotoStorage, label: "照片")
+                Divider().overlay(.white.opacity(0.25))
+                MediaBreakdown(icon: "video.fill", count: model.libraryMetrics.videoCount, storage: model.estimatedVideoStorage, label: "视频")
+            }
+        }
+        .padding(22)
+        .background(
+            LinearGradient(
+                colors: [Color(red: 0.26, green: 0.20, blue: 0.92), Color(red: 0.45, green: 0.22, blue: 0.92), Color(red: 0.12, green: 0.48, blue: 0.95)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 54))
+                .foregroundStyle(.white.opacity(0.12))
+                .padding(18)
+        }
+        .shadow(color: .indigo.opacity(0.22), radius: 18, y: 10)
+    }
+}
+
+private struct MediaBreakdown: View {
+    let icon: String
+    let count: Int
+    let storage: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.headline)
+                .frame(width: 32, height: 32)
+                .background(.white.opacity(0.16), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(count) \(label)")
+                    .font(.subheadline.weight(.semibold))
+                Text(storage)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct DashboardMetricTile: View {
+    let icon: String
+    let tint: Color
+    let value: String
+    let label: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(tint)
+                .frame(width: 36, height: 36)
+                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+            Text(value)
+                .font(.title2.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .frame(minHeight: 28, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+private struct ReviewProgressCard: View {
+    @EnvironmentObject private var model: AppViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("回顾进度", systemImage: "clock.arrow.circlepath")
+                    .font(.headline)
+                Spacer()
+                Text("\(model.reviewedCount) / \(model.libraryMetrics.totalCount)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            ProgressView(value: model.reviewFraction)
+                .tint(.indigo)
+            HStack {
+                Text("每轮 \(model.sessionSize) 项")
+                Spacer()
+                Text("最近清理：\(model.lastCleanupText)")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .padding(18)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+private struct LimitedAccessBanner: View {
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "lock.fill")
+                .foregroundStyle(.orange)
+            Text("当前统计仅包含你允许访问的媒体")
+                .font(.footnote)
+            Spacer()
+            Button("管理", action: action)
+                .font(.footnote.weight(.semibold))
+        }
+        .padding(14)
+        .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
     }
 }
 
@@ -228,6 +430,14 @@ private struct CompletionView: View {
             Spacer(); Image(systemName: "checkmark.circle.fill").font(.system(size: 72)).foregroundStyle(.green)
             Text("这一轮完成了").font(.title.bold())
             Text("已提交删除 \(model.completedDeletionCount) 项。它们会保留在系统“最近删除”中，直到系统清理或你手动永久删除。").multilineTextAlignment(.center).foregroundStyle(.secondary).padding(.horizontal, 28)
+            if model.completedDeletionBytes > 0 {
+                Label("本轮约可释放 \(StorageText.format(model.completedDeletionBytes))", systemImage: "externaldrive.badge.checkmark")
+                    .font(.headline)
+                    .foregroundStyle(.indigo)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(.indigo.opacity(0.1), in: Capsule())
+            }
             Spacer()
             Button("再来一轮") { model.refreshLibrary(); model.startNewSession() }.buttonStyle(.borderedProminent).controlSize(.large)
             Button("返回首页") { model.endSession() }
@@ -239,13 +449,25 @@ private struct SettingsView: View {
     @EnvironmentObject private var model: AppViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
+    @State private var confirmResetStats = false
     var body: some View {
         NavigationStack {
             Form {
-                Section("回顾") { Picker("每轮数量", selection: $model.sessionSize) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 项").tag($0) } }; Toggle("视频默认静音", isOn: $model.defaultMuted); Toggle("触感反馈", isOn: $model.hapticsEnabled) }
+                Section("回顾") {
+                    Picker("每轮数量", selection: $model.sessionSize) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 项").tag($0) } }
+                    Toggle("视频默认静音", isOn: $model.defaultMuted)
+                    Toggle("触感反馈", isOn: $model.hapticsEnabled)
+                    if model.hapticsEnabled { Button("测试触感") { model.testHaptics() } }
+                }
+                Section("清理统计") {
+                    LabeledContent("累计删除", value: "\(model.cleanupStats.deletedItemCount) 项")
+                    LabeledContent("可释放空间", value: model.reclaimedStorage)
+                    Button("重置清理统计", role: .destructive) { confirmResetStats = true }
+                }
                 Section("隐私") { if model.authorization == .limited { Button("管理可访问照片") { model.manageLimitedPhotos() } }; Button("重置浏览历史", role: .destructive) { confirmReset = true } }
             }.navigationTitle("设置").toolbar { Button("完成") { dismiss() } }
             .confirmationDialog("重置浏览历史？", isPresented: $confirmReset, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetHistory() } } message: { Text("这不会删除系统相册中的任何照片或视频。") }
+            .confirmationDialog("重置清理统计？", isPresented: $confirmResetStats, titleVisibility: .visible) { Button("重置", role: .destructive) { model.resetCleanupStats() } } message: { Text("只清空 PhotoClean 的累计数字，不会改动系统相册。") }
         }
     }
 }

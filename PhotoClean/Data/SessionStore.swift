@@ -42,6 +42,19 @@ import SwiftData
 
     func resetHistory() { delete(key: "recent-ids") }
 
+    func cleanupStats() -> CleanupStats { decode("cleanup-stats", as: CleanupStats.self) ?? CleanupStats() }
+
+    @discardableResult
+    func recordCleanup(_ assets: [MediaAsset]) -> CleanupStats {
+        var stats = cleanupStats()
+        stats.record(deletedAssets: assets)
+        guard let data = try? encoder.encode(stats) else { return stats }
+        write(key: "cleanup-stats", data: data)
+        return stats
+    }
+
+    func resetCleanupStats() { delete(key: "cleanup-stats") }
+
     private func decode<T: Decodable>(_ key: String, as type: T.Type) -> T? {
         guard let context else { return nil }
         let descriptor = FetchDescriptor<StoredPayload>(predicate: #Predicate { $0.key == key })

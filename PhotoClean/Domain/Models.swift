@@ -24,6 +24,70 @@ struct MediaAsset: Identifiable, Codable, Hashable, Sendable {
         let totalSeconds = max(0, Int(duration.rounded(.down)))
         return String(format: "%d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
+
+    var estimatedByteSize: Int64 {
+        let pixels = Double(max(1, pixelWidth)) * Double(max(1, pixelHeight))
+        if isVideo {
+            let bytesPerSecond: Double
+            switch pixels {
+            case 6_000_000...: bytesPerSecond = 4_000_000
+            case 1_500_000...: bytesPerSecond = 1_200_000
+            case 700_000...: bytesPerSecond = 650_000
+            default: bytesPerSecond = 350_000
+            }
+            return Int64(max(350_000, max(1, duration) * bytesPerSecond))
+        }
+
+        let compressionFactor = kind == .livePhoto ? 0.48 : 0.22
+        return Int64(max(150_000, pixels * compressionFactor))
+    }
+}
+
+struct LibraryMetrics: Equatable, Sendable {
+    var photoCount = 0
+    var videoCount = 0
+    var estimatedPhotoBytes: Int64 = 0
+    var estimatedVideoBytes: Int64 = 0
+
+    init(assets: [MediaAsset] = []) {
+        for asset in assets {
+            if asset.isVideo {
+                videoCount += 1
+                estimatedVideoBytes += asset.estimatedByteSize
+            } else {
+                photoCount += 1
+                estimatedPhotoBytes += asset.estimatedByteSize
+            }
+        }
+    }
+
+    var totalCount: Int { photoCount + videoCount }
+    var estimatedTotalBytes: Int64 { estimatedPhotoBytes + estimatedVideoBytes }
+}
+
+struct CleanupStats: Codable, Equatable, Sendable {
+    var deletedPhotoCount = 0
+    var deletedVideoCount = 0
+    var estimatedBytesReclaimed: Int64 = 0
+    var cleanupSessions = 0
+    var lastCleanupDate: Date?
+
+    var deletedItemCount: Int { deletedPhotoCount + deletedVideoCount }
+
+    mutating func record(deletedAssets: [MediaAsset], at date: Date = .now) {
+        guard !deletedAssets.isEmpty else { return }
+        deletedPhotoCount += deletedAssets.lazy.filter { !$0.isVideo }.count
+        deletedVideoCount += deletedAssets.lazy.filter(\.isVideo).count
+        estimatedBytesReclaimed += deletedAssets.reduce(0) { $0 + $1.estimatedByteSize }
+        cleanupSessions += 1
+        lastCleanupDate = date
+    }
+}
+
+enum StorageText {
+    static func format(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
+    }
 }
 
 enum LibraryAuthorization: Equatable, Sendable {
