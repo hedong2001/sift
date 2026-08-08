@@ -1,0 +1,41 @@
+# PhotoClean
+
+一个原生 iPhone 相册回顾与清理 App：随机展示系统相册中的照片和视频，左滑查看下一项、右滑撤销、上滑加入待删除，并在本轮结束后通过系统确认批量删除。
+
+## 要求
+
+- macOS 上安装完整 Xcode 16 或更高版本（当前工程使用 iOS 17 SDK）。
+- iPhone 或 iOS Simulator；真实相册授权、iCloud 视频和系统删除确认必须在真机验证。
+
+## 运行
+
+1. 使用 Xcode 打开 `PhotoClean.xcodeproj`。
+2. 在 `PhotoClean` target 选择你的 Development Team，并把 `com.example.PhotoClean` 改为唯一 Bundle Identifier。
+3. 选择 iOS 17 以上的模拟器或已连接 iPhone，运行 `PhotoClean` scheme。
+4. 首次进入点击“开始回顾”，按系统提示授予完整或有限照片访问权限。
+
+## 核心操作
+
+- 左滑或“下一项”：查看下一项。
+- 右滑或“撤销”：返回上一个决定。
+- 上滑或“待删除”：加入本轮待删除队列。
+- “结束本轮”：进入复核；只有在复核页点击删除后，PhotoKit 才会调用系统删除确认。
+
+## 测试
+
+在完整 Xcode 环境执行：
+
+```sh
+xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+`PhotoCleanTests` 当前覆盖随机队列去重、未看优先和会话撤销；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、视频与系统删除确认。
+
+## 隐私
+
+媒体仅通过 Apple PhotoKit 在设备本地读取和删除。工程未包含网络上传、账号、广告或分析 SDK。被删除媒体的最终保留期由系统“最近删除”相册控制。
+
+## 已知环境限制
+
+当前工作环境只有 Apple Command Line Tools，未安装完整 Xcode 或 iOS SDK；因此本次已完成工程格式、全量 Swift 语法和核心领域逻辑校验，但无法在此机器执行 iOS 构建、Simulator 测试或真机相册授权流程。
+
