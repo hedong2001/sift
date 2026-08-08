@@ -1,10 +1,10 @@
-@testable import PhotoCleanCore
+@testable import SiftCore
 
 private func asset(_ id: String) -> MediaAsset {
     MediaAsset(id: id, kind: .photo, creationDate: nil, pixelWidth: 100, pixelHeight: 100, duration: 0)
 }
 
-@main struct PhotoCleanCoreVerifier {
+@main struct SiftCoreVerifier {
     static func main() {
         let engine = RandomSessionEngine()
         let candidates = (0..<20).map { asset("asset-\($0)") }
@@ -42,6 +42,6 @@ private func asset(_ id: String) -> MediaAsset {
         var cleanup = CleanupStats()
         cleanup.record(deletedAssets: [photo, video])
         precondition(cleanup.deletedItemCount == 2 && cleanup.cleanupSessions == 1)
-        print("PhotoClean core verification passed")
+        print("Sift core verification passed")
     }
 }

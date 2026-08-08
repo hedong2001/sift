@@ -289,7 +289,7 @@ struct DeletionResult: Sendable {
     let missingIDs: Set<String>
 }
 
-enum PhotoCleanError: LocalizedError, Equatable {
+enum SiftError: LocalizedError, Equatable {
     case emptyLibrary
     case mediaUnavailable
     case deletionCancelled

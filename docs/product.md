@@ -5,7 +5,8 @@
 - 平台：iPhone，iOS 17 及以上
 - 技术栈：Swift、SwiftUI、PhotoKit、AVKit/AVFoundation、SwiftData
 - 用户显示名称：Sift
-- 工程标识：PhotoClean
+- 工程、target 与模块名称：Sift
+- 兼容标识：Bundle Identifier 和 SwiftData 存储名保留 PhotoClean
 
 ## 1. 文档目的
 
@@ -218,7 +219,7 @@ flowchart TD
 ### 6.2 分层
 
 ```text
-PhotoCleanApp
+SiftApp
 ├── Presentation
 │   ├── Permission
 │   ├── Home
@@ -791,9 +792,9 @@ Given 权限不可用、相册为空、iCloud 加载失败或资源被外部删�
 ## 22. 建议工程结构
 
 ```text
-PhotoClean/
+Sift/
 ├── App/
-│   ├── PhotoCleanApp.swift
+│   ├── SiftApp.swift
 │   ├── AppCoordinator.swift
 │   └── DependencyContainer.swift
 ├── Domain/
@@ -822,8 +823,8 @@ PhotoClean/
 │   ├── Haptics/
 │   ├── Logging/
 │   └── Resources/
-├── PhotoCleanTests/
-├── PhotoCleanUITests/
+├── SiftTests/
+├── SiftUITests/
 └── docs/
 ```
 

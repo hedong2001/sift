@@ -1,6 +1,6 @@
 # Sift 项目总进度
 
-> 用户显示名称为 Sift；工程、bundle 标识和源代码模块仍使用 PhotoClean。
+> 工程、source target 和模块名称均为 Sift；Bundle Identifier 与 SwiftData 存储名保留 PhotoClean，以兼容已安装版本。
 
 - 最后更新：2026-08-08
 - 当前阶段：首版核心闭环已实现，进入真机体验打磨与发布准备
@@ -59,7 +59,7 @@
 ## 当前验证基线
 
 - `swift test`：9 项测试通过，0 失败。
-- `swift run PhotoCleanCoreVerifier`：通过。
+- `swift run SiftCoreVerifier`：通过。
 - iOS 无签名构建：通过。
 - 个人团队签名构建：通过。
 - iPhone 15 Pro Max 覆盖安装与启动：通过。

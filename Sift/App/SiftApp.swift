@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct PhotoCleanApp: App {
+@main struct SiftApp: App {
     @StateObject private var model = AppViewModel()
 
     var body: some Scene {
