@@ -130,7 +130,17 @@ import UIKit
     }
 
     func finish() { route = .deletionReview; currentLoad?.cancel(); currentPlayerItem = nil; currentLivePhoto = nil }
-    func resumeReview() { route = .review; loadCurrentMedia() }
+    func resumeReview() {
+        guard var restored = session, !restored.assetIDs.isEmpty else {
+            endSession()
+            return
+        }
+        SessionReducer.resume(&restored)
+        session = restored
+        history.save(restored)
+        route = .review
+        loadCurrentMedia()
+    }
     func toggleMute() {
         guard var updated = session else { return }
         updated.muted.toggle()
@@ -191,7 +201,10 @@ import UIKit
         currentImage = nil
         currentPlayerItem = nil
         currentLivePhoto = nil
-        guard let asset = currentAsset, let session else { return }
+        guard let asset = currentAsset, let session else {
+            isLoadingMedia = false
+            return
+        }
         let upcoming = session.assetIDs.dropFirst(session.currentIndex + 1).prefix(2)
         library.startCaching(ids: Array(upcoming), targetSize: CGSize(width: 1_200, height: 1_600))
         isLoadingMedia = true

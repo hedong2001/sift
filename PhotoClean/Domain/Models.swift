@@ -245,6 +245,12 @@ enum SessionReducer {
         session.currentIndex -= 1
     }
 
+    /// Returns a completed session to its final media item so it can be reviewed again.
+    static func resume(_ session: inout ReviewSession) {
+        guard session.isFinished, !session.assetIDs.isEmpty else { return }
+        session.currentIndex = session.assetIDs.count - 1
+    }
+
     static func markForDeletion(_ session: inout ReviewSession) {
         guard let id = session.currentAssetID else { return }
         snapshot(&session)

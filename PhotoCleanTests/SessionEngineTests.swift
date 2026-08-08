@@ -37,6 +37,18 @@ final class SessionEngineTests: XCTestCase {
         XCTAssertEqual(session.currentIndex, 1)
     }
 
+    func testResumeReturnsFinishedSessionToLastMedia() {
+        var session = ReviewSession(assetIDs: ["a", "b"])
+        SessionReducer.advance(&session)
+        SessionReducer.advance(&session)
+
+        SessionReducer.resume(&session)
+
+        XCTAssertEqual(session.currentIndex, 1)
+        XCTAssertEqual(session.currentAssetID, "b")
+        XCTAssertFalse(session.isFinished)
+    }
+
     func testBackReturnsToPreviousItemWithoutChangingDeletionChoice() {
         var session = ReviewSession(assetIDs: ["a", "b", "c"])
         SessionReducer.markForDeletion(&session)
