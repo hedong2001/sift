@@ -90,7 +90,7 @@ import UIKit
 
     func startNewSession() {
         guard let fresh = engine.makeSession(candidates: assets, recentIDs: history.recentIDs(), limit: sessionSize, muted: defaultMuted) else {
-            errorMessage = PhotoCleanError.emptyLibrary.localizedDescription
+            errorMessage = SiftError.emptyLibrary.localizedDescription
             return
         }
         impactFeedback(.medium)

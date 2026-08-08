@@ -1,6 +1,6 @@
 # 项目文档
 
-Sift（工程标识为 PhotoClean）只维护三份正式文档：
+Sift 只维护三份正式文档。为了兼容已安装版本，Bundle Identifier 和本地 SwiftData 存储名仍保留 PhotoClean：
 
 | 文档 | 内容 |
 | --- | --- |

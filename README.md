@@ -23,9 +23,9 @@
 
 ## 运行
 
-1. 使用 Xcode 打开 `PhotoClean.xcodeproj`。
-2. 在 `PhotoClean` target 选择你的 Development Team，并把 `com.example.PhotoClean` 改为唯一 Bundle Identifier。
-3. 选择 iOS 17 以上的模拟器或已连接 iPhone，运行 `PhotoClean` scheme。
+1. 使用 Xcode 打开 `Sift.xcodeproj`。
+2. 在 `Sift` target 选择你的 Development Team。发布更新时保留现有 Bundle Identifier，以便已安装用户正常升级。
+3. 选择 iOS 17 以上的模拟器或已连接 iPhone，运行 `Sift` scheme。
 4. 首次进入点击“开始浏览”，按系统提示授予完整或有限照片访问权限。
 
 ## 核心操作
@@ -42,15 +42,15 @@
 在完整 Xcode 环境执行：
 
 ```sh
-xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'platform=iOS Simulator,name=iPhone 16'
+xcodebuild test -project Sift.xcodeproj -scheme Sift -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-`PhotoCleanTests` 与 `PhotoCleanCoreTests` 覆盖随机队列去重、未看优先、右滑返回、删除状态保持及媒体详情格式化；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、Live Photo、视频进度和系统删除确认。
+`SiftTests` 与 `SiftCoreTests` 覆盖随机队列去重、未看优先、右滑返回、删除状态保持及媒体详情格式化；Xcode UI/真机测试应继续覆盖权限、iCloud 资源、Live Photo、视频进度和系统删除确认。
 
 在仅安装 Command Line Tools 的环境中，可执行不依赖 XCTest 的核心规则验证器：
 
 ```sh
-swift run PhotoCleanCoreVerifier
+swift run SiftCoreVerifier
 ```
 
 更多开发与验证说明见 [docs/development.md](docs/development.md)。

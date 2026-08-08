@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* PhotoCleanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* PhotoCleanApp.swift */; };
+		A10000000000000000000001 /* SiftApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* SiftApp.swift */; };
 		A10000000000000000000002 /* AppViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* AppViewModel.swift */; };
 		A10000000000000000000003 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* Models.swift */; };
 		A10000000000000000000004 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* SessionStore.swift */; };
@@ -23,20 +23,20 @@
 			containerPortal = A50000000000000000000001 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = A60000000000000000000001;
-			remoteInfo = PhotoClean;
+			remoteInfo = Sift;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A20000000000000000000001 /* PhotoCleanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCleanApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000001 /* SiftApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiftApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* AppViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppViewModel.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		A20000000000000000000005 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryService.swift; sourceTree = "<group>"; };
 		A20000000000000000000006 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* SessionEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionEngineTests.swift; sourceTree = "<group>"; };
-		A20000000000000000000008 /* PhotoClean.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhotoClean.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000000000000000000009 /* PhotoCleanTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhotoCleanTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000008 /* Sift.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sift.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000009 /* SiftTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SiftTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -61,13 +61,13 @@
 		A40000000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A40000000000000000000002 /* PhotoClean */,
-				A40000000000000000000006 /* PhotoCleanTests */,
+				A40000000000000000000002 /* Sift */,
+				A40000000000000000000006 /* SiftTests */,
 				A40000000000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		A40000000000000000000002 /* PhotoClean */ = {
+		A40000000000000000000002 /* Sift */ = {
 			isa = PBXGroup;
 			children = (
 				A40000000000000000000003 /* App */,
@@ -76,13 +76,13 @@
 				A40000000000000000000008 /* Features */,
 				A40000000000000000000009 /* Resources */,
 			);
-			path = PhotoClean;
+			path = Sift;
 			sourceTree = "<group>";
 		};
 		A40000000000000000000003 /* App */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000001 /* PhotoCleanApp.swift */,
+				A20000000000000000000001 /* SiftApp.swift */,
 				A20000000000000000000002 /* AppViewModel.swift */,
 			);
 			path = App;
@@ -105,19 +105,19 @@
 			path = Data;
 			sourceTree = "<group>";
 		};
-		A40000000000000000000006 /* PhotoCleanTests */ = {
+		A40000000000000000000006 /* SiftTests */ = {
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000007 /* SessionEngineTests.swift */,
 			);
-			path = PhotoCleanTests;
+			path = SiftTests;
 			sourceTree = "<group>";
 		};
 		A40000000000000000000007 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000008 /* PhotoClean.app */,
-				A20000000000000000000009 /* PhotoCleanTests.xctest */,
+				A20000000000000000000008 /* Sift.app */,
+				A20000000000000000000009 /* SiftTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -141,9 +141,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A60000000000000000000001 /* PhotoClean */ = {
+		A60000000000000000000001 /* Sift */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A80000000000000000000001 /* Build configuration list for PBXNativeTarget "PhotoClean" */;
+			buildConfigurationList = A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Sift" */;
 			buildPhases = (
 				A70000000000000000000001 /* Frameworks */,
 				A90000000000000000000001 /* Sources */,
@@ -153,14 +153,14 @@
 			);
 			dependencies = (
 			);
-			name = PhotoClean;
-			productName = PhotoClean;
-			productReference = A20000000000000000000008 /* PhotoClean.app */;
+			name = Sift;
+			productName = Sift;
+			productReference = A20000000000000000000008 /* Sift.app */;
 			productType = "com.apple.product-type.application";
 		};
-		A60000000000000000000002 /* PhotoCleanTests */ = {
+		A60000000000000000000002 /* SiftTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A80000000000000000000002 /* Build configuration list for PBXNativeTarget "PhotoCleanTests" */;
+			buildConfigurationList = A80000000000000000000002 /* Build configuration list for PBXNativeTarget "SiftTests" */;
 			buildPhases = (
 				A70000000000000000000002 /* Frameworks */,
 				A90000000000000000000002 /* Sources */,
@@ -170,9 +170,9 @@
 			dependencies = (
 				AA00000000000000000000001 /* PBXTargetDependency */,
 			);
-			name = PhotoCleanTests;
-			productName = PhotoCleanTests;
-			productReference = A20000000000000000000009 /* PhotoCleanTests.xctest */;
+			name = SiftTests;
+			productName = SiftTests;
+			productReference = A20000000000000000000009 /* SiftTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
@@ -191,7 +191,7 @@
 					};
 				};
 			};
-			buildConfigurationList = A80000000000000000000003 /* Build configuration list for PBXProject "PhotoClean" */;
+			buildConfigurationList = A80000000000000000000003 /* Build configuration list for PBXProject "Sift" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -205,8 +205,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A60000000000000000000001 /* PhotoClean */,
-				A60000000000000000000002 /* PhotoCleanTests */,
+				A60000000000000000000001 /* Sift */,
+				A60000000000000000000002 /* SiftTests */,
 			);
 		};
 /* End PBXProject section */
@@ -227,7 +227,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* PhotoCleanApp.swift in Sources */,
+				A10000000000000000000001 /* SiftApp.swift in Sources */,
 				A10000000000000000000002 /* AppViewModel.swift in Sources */,
 				A10000000000000000000003 /* Models.swift in Sources */,
 				A10000000000000000000004 /* SessionStore.swift in Sources */,
@@ -249,7 +249,7 @@
 /* Begin PBXTargetDependency section */
 		AA00000000000000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = A60000000000000000000001 /* PhotoClean */;
+			target = A60000000000000000000001 /* Sift */;
 			targetProxy = A30000000000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -325,10 +325,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.PhotoCleanTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.SiftTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhotoClean.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PhotoClean";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sift.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sift";
 			};
 			name = Debug;
 		};
@@ -338,17 +338,17 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.PhotoCleanTests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.SiftTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhotoClean.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PhotoClean";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Sift.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Sift";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A80000000000000000000001 /* Build configuration list for PBXNativeTarget "PhotoClean" */ = {
+		A80000000000000000000001 /* Build configuration list for PBXNativeTarget "Sift" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AB00000000000000000000003 /* Debug */,
@@ -357,7 +357,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A80000000000000000000002 /* Build configuration list for PBXNativeTarget "PhotoCleanTests" */ = {
+		A80000000000000000000002 /* Build configuration list for PBXNativeTarget "SiftTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AB00000000000000000000005 /* Debug */,
@@ -366,7 +366,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A80000000000000000000003 /* Build configuration list for PBXProject "PhotoClean" */ = {
+		A80000000000000000000003 /* Build configuration list for PBXProject "Sift" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AB00000000000000000000001 /* Debug */,

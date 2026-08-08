@@ -1,5 +1,5 @@
 import XCTest
-@testable import PhotoCleanCore
+@testable import SiftCore
 
 final class SessionEngineTests: XCTestCase {
     private func asset(_ id: String) -> MediaAsset {

@@ -158,12 +158,12 @@ import UIKit
                     PHAssetChangeRequest.deleteAssets(assets as NSArray)
                 }, completionHandler: { success, error in
                     if success { continuation.resume() }
-                    else { continuation.resume(throwing: error ?? PhotoCleanError.deletionCancelled) }
+                    else { continuation.resume(throwing: error ?? SiftError.deletionCancelled) }
                 })
             }
             return .init(deletedIDs: Set(valid), missingIDs: missing)
-        } catch let error as PhotoCleanError { throw error }
-        catch { throw PhotoCleanError.deletionFailed(error.localizedDescription) }
+        } catch let error as SiftError { throw error }
+        catch { throw SiftError.deletionFailed(error.localizedDescription) }
     }
 
     func presentLimitedPicker() {

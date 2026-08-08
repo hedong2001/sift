@@ -14,45 +14,45 @@ sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
 ## Xcode 真机运行
 
-1. 双击 `PhotoClean.xcodeproj`。
-2. 在 Xcode 左侧选择蓝色 `PhotoClean` 项目，再选择 `PhotoClean` target。
+1. 双击 `Sift.xcodeproj`。
+2. 在 Xcode 左侧选择蓝色 `Sift` 项目，再选择 `Sift` target。
 3. 打开 `Signing & Capabilities`，勾选 `Automatically manage signing`，Team 选择自己的 Personal Team。
 4. 用数据线或已配对的无线连接 iPhone，并在顶部运行目标中选择该设备。
 5. 点击运行按钮；首次使用个人开发者签名时，按 iPhone 提示信任开发者。
 
-Bundle Identifier 当前为 `com.hedong.PhotoClean`。复制工程给其他开发者时，应换成对方账号下唯一的标识符。
+Bundle Identifier 当前为 `com.hedong.PhotoClean`，用于兼容已安装版本。新建独立发行版时，应使用对方账号下唯一的标识符。
 
 ## 常用命令
 
 在完整 Xcode 环境运行 iOS 单元测试：
 
 ```sh
-xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'platform=iOS Simulator,name=iPhone 16'
+xcodebuild test -project Sift.xcodeproj -scheme Sift -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
 在仅有 Command Line Tools 的环境运行核心规则测试：
 
 ```sh
 swift test
-swift run PhotoCleanCoreVerifier
+swift run SiftCoreVerifier
 ```
 
 构建真机版本但跳过签名：
 
 ```sh
-xcodebuild -project PhotoClean.xcodeproj -target PhotoClean -configuration Debug -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Sift.xcodeproj -target Sift -configuration Debug -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
 ```
 
 使用 Xcode 已配置的团队签名构建：
 
 ```sh
-xcodebuild -project PhotoClean.xcodeproj -target PhotoClean -configuration Debug -sdk iphoneos -allowProvisioningUpdates build
+xcodebuild -project Sift.xcodeproj -target Sift -configuration Debug -sdk iphoneos -allowProvisioningUpdates build
 ```
 
 已连接设备可通过 `xcrun devicectl list devices` 查看；自动安装时使用设备标识符替换 `<DEVICE_ID>`：
 
 ```sh
-xcrun devicectl device install app --device <DEVICE_ID> build/Debug-iphoneos/PhotoClean.app
+xcrun devicectl device install app --device <DEVICE_ID> build/Debug-iphoneos/Sift.app
 xcrun devicectl device process launch --device <DEVICE_ID> com.hedong.PhotoClean
 ```
 
