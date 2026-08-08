@@ -61,5 +61,5 @@ xcrun devicectl device process launch --device <DEVICE_ID> com.hedong.PhotoClean
 1. 运行与改动相匹配的测试；变更领域逻辑时至少执行 `swift test`。
 2. 修改界面、PhotoKit 行为、图标或签名配置后，在 Xcode 中构建并尽可能在真机验证。
 3. 不要提交 `DerivedData`、`.build`、`build`、用户工作区设置或本地 `.DS_Store` 文件。
-4. 若功能、权限需求或隐私行为发生变化，同步更新根目录 `README.md` 和 `docs/specification/`。
-5. 若视觉方向或品牌组件变化，同步更新 `docs/design/visual-language.md`；复杂任务结束后把 `docs/plans/active/` 工作包迁移到 `docs/history/`。
+4. 若功能、权限、隐私、视觉方向或品牌组件发生变化，同步更新根目录 `README.md` 和 `docs/product.md`。
+5. 只记录具有长期复用价值的结论；阶段性计划和排错过程不进入正式文档。

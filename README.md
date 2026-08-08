@@ -49,7 +49,7 @@ xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'p
 swift run PhotoCleanCoreVerifier
 ```
 
-更多开发与验证说明见 [docs/development/README.md](docs/development/README.md)。
+更多开发与验证说明见 [docs/development.md](docs/development.md)。
 
 ## 隐私
 
