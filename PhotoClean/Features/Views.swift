@@ -663,7 +663,7 @@ private struct ZoomableMedia<Content: View>: View {
     }
 
     private func interactionGesture(in size: CGSize) -> some Gesture {
-        DragGesture()
+        DragGesture(coordinateSpace: .global)
             .simultaneously(with: MagnificationGesture())
             .onChanged { value in
                 if let magnification = value.second {
