@@ -1,6 +1,18 @@
 # PhotoClean
 
-一个原生 iPhone 相册回顾与清理 App：随机展示系统相册中的照片和视频，左滑查看下一项、右滑撤销、上滑加入待删除，并在本轮结束后通过系统确认批量删除。
+一个原生 iPhone 相册回顾与清理 App。它随机展示系统相册中的照片和视频，让用户通过手势快速决定保留或加入待删除列表；所有删除均在本轮复核后交由 iOS 系统确认。
+
+## 功能概览
+
+- 随机回顾照片和视频，优先展示尚未看过的媒体。
+- 左滑查看下一项、右滑撤销、上滑加入待删除列表。
+- 在删除前复核本轮选择，并使用 PhotoKit 的系统确认流程批量删除。
+- 展示照片/视频数量、估算媒体空间和累计清理成果。
+- 支持完整或有限照片访问权限，以及 iCloud 媒体的异步加载。
+
+## 文档
+
+项目文档的导航、开发验证方式和维护约定见 [docs/README.md](docs/README.md)。
 
 ## 要求
 
@@ -36,6 +48,8 @@ xcodebuild test -project PhotoClean.xcodeproj -scheme PhotoClean -destination 'p
 ```sh
 swift run PhotoCleanCoreVerifier
 ```
+
+更多开发与验证说明见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 
 ## 隐私
 
