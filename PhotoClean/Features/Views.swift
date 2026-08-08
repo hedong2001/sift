@@ -1161,7 +1161,7 @@ private struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("回顾") {
-                    Picker("每轮数量", selection: $model.sessionSize) { ForEach([10, 20, 30, 50], id: \.self) { Text("\($0) 项").tag($0) } }
+                    Picker("每轮数量", selection: $model.sessionSize) { ForEach([5, 10, 30], id: \.self) { Text("\($0) 项").tag($0) } }
                     Toggle("视频默认静音", isOn: $model.defaultMuted)
                     Toggle("触感反馈", isOn: $model.hapticsEnabled)
                     if model.hapticsEnabled { Button("测试触感") { model.testHaptics() } }

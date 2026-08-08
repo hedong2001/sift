@@ -20,7 +20,7 @@ import UIKit
     @Published var errorMessage: String?
     @Published var completedDeletionCount = 0
     @Published var completedDeletionBytes: Int64 = 0
-    @AppStorage("sessionSize") var sessionSize = 30
+    @AppStorage("sessionSize") var sessionSize = 10
     @AppStorage("defaultMuted") var defaultMuted = true
     @AppStorage("hapticsEnabled") var hapticsEnabled = true
 
@@ -35,6 +35,7 @@ import UIKit
     private var currentLoad: Task<Void, Never>?
 
     init() {
+        if ![5, 10, 30].contains(sessionSize) { sessionSize = 10 }
         cleanupStats = history.cleanupStats()
         library.onLibraryChanged = { [weak self] in self?.refreshLibrary() }
         refreshAuthorization()
