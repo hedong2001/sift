@@ -1,6 +1,6 @@
 # PhotoClean iOS 实施计划
 
-基于已批准的设计规格：`docs/superpowers/specs/2026-08-08-photo-clean-ios-design.md`。
+基于已批准的设计规格：[产品设计](../design/product-design.md)。
 
 ## 完成标准
 
@@ -44,4 +44,3 @@
 ## 当前环境风险
 
 当前 `xcodebuild` 指向 Command Line Tools 而非完整 Xcode。先检查是否有可用 Xcode app；如果没有，仍可生成工程和进行文本/结构校验，但无法在此机器完成 iOS 编译、Simulator 或真机验收。
-
